@@ -14,7 +14,7 @@
 
 仓库根目录的 wrangler.jsonc 已明确指定静态资源目录为 public/，src/index.js 将请求转交给 Cloudflare 静态资源绑定。因此 Cloudflare Workers Builds 可继续使用 npx wrangler deploy。
 
-部署成功后，在 Worker 的 Settings / Domains & Routes 中绑定 zgwework.kz.ci。前提是该域名在 Cloudflare 中已激活。
+部署时会将 Worker 路由配置到 zwqework.kz.ci/*。该域名已委派到 Cloudflare nameserver；部署身份需要有该 zone 的 Workers Routes 权限。
 
 ## 本地预览
 
