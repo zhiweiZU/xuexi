@@ -2,6 +2,18 @@ const pages = {overview:'工作台',standards:'体系与条款',closure:'问题�
 const $ = (s, root=document) => root.querySelector(s);
 const $$ = (s, root=document) => [...root.querySelectorAll(s)];
 const toast = message => { const el=$('#toast'); el.textContent=message; el.classList.add('show'); clearTimeout(window.__toast); window.__toast=setTimeout(()=>el.classList.remove('show'),2600); };
+const CASES_KEY='q-workbench-demo-cases-v2';
+const stageMeta={root:{label:'根因分析',cls:'red-stage',symbol:'!'},action:{label:'措施执行',cls:'amber-stage',symbol:'↻'},verify:{label:'有效性验证',cls:'blue-stage',symbol:'✓'},closed:{label:'已关闭',cls:'closed-stage',symbol:'✓'}};
+const demoCases=[
+  {id:'Q-D001',title:'壳体尺寸超差 · 客户退货',process:'机加工 · 特性尺寸 Ø24.00 ±0.10 mm',source:'客户投诉',risk:'高',stage:'root',owner:'质量工程',updatedAt:'12/22 09:42'},
+  {id:'Q-D002',title:'焊点外观一致性波动',process:'焊装 · 过程能力趋势异常',source:'过程监控',risk:'中',stage:'action',owner:'制造质量',updatedAt:'12/21 15:10'},
+  {id:'Q-D003',title:'供应商来料批次混料',process:'供应链 · 追溯与隔离',source:'来料异常',risk:'中',stage:'verify',owner:'供应商质量',updatedAt:'12/20 11:28'},
+  {id:'Q-D004',title:'终检漏检风险 · 标签错贴',process:'总装 · 防错验证待完成',source:'内部审核',risk:'低',stage:'verify',owner:'过程质量',updatedAt:'12/19 16:42'}
+];
+function loadCases(){try{const saved=JSON.parse(localStorage.getItem(CASES_KEY)||'null');if(Array.isArray(saved)&&saved.every(x=>x&&x.id&&x.title&&stageMeta[x.stage]))return saved;}catch(_){}return demoCases.map(x=>({...x}));}
+let cases=loadCases();
+let activeCaseFilter='all';
+function storeCases(){try{localStorage.setItem(CASES_KEY,JSON.stringify(cases));return true;}catch(_){toast('浏览器未能保存记录，请检查本机存储设置。');return false;}}
 function showPage(page){
   if(!pages[page]) page='overview';
   $$('.page').forEach(el=>el.classList.toggle('active',el.id==='page-'+page));
@@ -17,6 +29,7 @@ $$('[data-open-modal]').forEach(el=>el.addEventListener('click',openModal));
 $('#closeModal').addEventListener('click',closeModal); $('#cancelModal').addEventListener('click',closeModal);
 $('#modalBackdrop').addEventListener('click',e=>{if(e.target.id==='modalBackdrop') closeModal()});
 $('#mobileMenu').addEventListener('click',()=>$('#sidebar').classList.toggle('open'));
+$('#caseForm .form-disclaimer').textContent='演示记录保存在当前浏览器，不会上传到服务器；请勿填写敏感信息。';
 document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#globalSearch').focus()}if(e.key==='Escape')closeModal()});
 function filterLibrary(query,kind='all'){ $$('.resource-card',$('#resourceGrid')).forEach(card=>{const a=kind==='all'||card.dataset.kind===kind;const b=!query||card.textContent.toLowerCase().includes(query.toLowerCase());card.style.display=a&&b?'flex':'none'}); }
 $('#globalSearch').addEventListener('input',e=>{const q=e.target.value.trim();if(!q)return;showPage('library');$('#librarySearch').value=q;filterLibrary(q)});
