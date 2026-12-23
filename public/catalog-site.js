@@ -1,0 +1,17 @@
+const items=[
+['8D 问题解决','方法卡','问题闭环','从团队、问题边界和临时遏制开始，验证根因、永久对策与防止再发。',['D1 组建团队','D2 描述问题','D3 临时遏制','D4 验证根因','D5-D8 固化改进']],
+['5Why 根因分析','方法卡','根因分析','沿发生与流出两条路径追问，每一步都保留事实和验证依据，避免把猜测当根因。',['定义问题','连续追问为什么','区分发生与流出','用数据验证','连接纠正措施']],
+['过程审核准备','现场审核','审核','用人、机、料、法、环、测的现场证据检查过程是否按受控要求运行。',['确定范围与班次','抽取样本','记录客观证据','关联问题闭环','复核整改效果']],
+['SPC 与过程能力','质量工具','数据分析','先确认测量系统与过程稳定性，再使用控制图和 Cp/Cpk 判断能力。',['确认数据分组','检查稳定性','识别特殊原因','计算 Cp/Cpk','制定反应计划']],
+['PFMEA 风险评估','质量工具','风险思维','从功能、失效模式、原因和控制措施出发，识别高风险环节并连接控制计划。',['定义过程功能','列出失效模式','评估 S/O/D','确定控制','跟踪措施效果']],
+['MSA 测量系统','质量工具','测量','检查偏倚、重复性和再现性，确认测量结果足以支持过程决策。',['准备参考值','安排重复测量','识别系统偏差','评估重复性','决定改进或接受']],
+['ISO 9001 学习主题','体系条款','ISO 9001','围绕组织环境、领导作用、策划、支持、运行、绩效评价和改进建立学习索引。',['组织环境','领导作用','策划与支持','运行与交付','绩效评价与改进']],
+['IATF 16949 现场重点','体系条款','IATF 16949','聚焦汽车行业过程方法、特殊特性、产品安全、供应商质量和客户特殊要求。',['核心工具','特殊特性','产品安全','供应商开发','客户特殊要求']],
+['客户特殊要求 CSR','模板','文件模板','登记客户来源、版本、适用过程、责任人和客观证据，便于评审和变更传递。',['收集来源','确认版本','判断适用性','分配责任','保留证据']],
+['过程方法与风险思维','方法卡','体系实践','把输入、输出、接口、资源和指标画清楚，再将风险连接到监测和异常升级。',['识别输入输出','明确接口','分配职责','识别风险','建立监测']]
+].map(x=>({title:x[0],kind:x[1],tag:x[2],text:x[3],steps:x[4]}));
+const grid=document.querySelector('#libraryGrid'),featured=document.querySelector('#featuredGrid'),filters=document.querySelector('#filters'),input=document.querySelector('#searchInput'),empty=document.querySelector('#emptyState'),dialog=document.querySelector('#detailDialog');let active='全部';
+function card(x){return `<article class="card" data-title="${x.title}"><div class="card-top"><span>${x.kind}</span><b>↗</b></div><h3>${x.title}</h3><p>${x.text}</p><div class="card-bottom"><span>${x.tag}</span><button class="open" type="button">查看内容</button></div></article>`}
+function openDetail(title){const x=items.find(a=>a.title===title);document.querySelector('#dialogContent').innerHTML=`<p class="eyebrow">${x.kind} · ${x.tag}</p><h2>${x.title}</h2><p>${x.text}</p><ol>${x.steps.map(s=>`<li>${s}</li>`).join('')}</ol><small>正式审核与认证请以组织受控文件和标准原文为准。</small>`;dialog.showModal()}
+function render(){const q=(input.value||'').toLowerCase().trim(),list=items.filter(x=>(active==='全部'||x.kind===active)&&`${x.title} ${x.kind} ${x.tag} ${x.text}`.toLowerCase().includes(q));grid.innerHTML=list.map(card).join('');empty.hidden=list.length>0;grid.querySelectorAll('.open').forEach(b=>b.onclick=()=>openDetail(b.closest('.card').dataset.title))}
+const kinds=['全部',...new Set(items.map(x=>x.kind))];filters.innerHTML=kinds.map(k=>`<button class="filter ${k===active?'selected':''}">${k}</button>`).join('');filters.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{active=b.textContent;filters.querySelectorAll('.filter').forEach(x=>x.classList.toggle('selected',x===b));render()});input.oninput=render;featured.innerHTML=items.slice(0,3).map(card).join('');featured.querySelectorAll('.open').forEach(b=>b.onclick=()=>openDetail(b.closest('.card').dataset.title));document.querySelector('#dialogClose').onclick=()=>dialog.close();document.querySelector('#themeToggle').onclick=()=>{document.documentElement.classList.toggle('dark');localStorage.setItem('q-theme',document.documentElement.classList.contains('dark')?'dark':'light')};if(localStorage.getItem('q-theme')==='dark')document.documentElement.classList.add('dark');render();
