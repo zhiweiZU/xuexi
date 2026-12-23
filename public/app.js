@@ -220,6 +220,7 @@ function csv() {
     "stage",
     "risk",
     "due",
+    "containment",
     "cause",
     "action",
     "evidence",
@@ -233,7 +234,7 @@ function csv() {
     '"';
   download(
     "问题清单.csv",
-    "\uFEFF编号,问题,来源,过程,责任人,阶段,风险,期限,根因,措施,证据,更新\r\n" +
+    "\uFEFF编号,问题,来源,过程,责任人,阶段,风险,期限,临时遏制,根因,措施,证据,更新\r\n" +
       visibleCases()
         .map((x) =>
           fields

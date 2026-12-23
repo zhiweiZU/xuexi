@@ -128,14 +128,15 @@ function report(i) {
     lines.push(
       "",
       `${j + 1}. ${q}`,
-      `结果：${verdicts[a["v" + j]]}`,
+      `结果：${verdicts[a["v" + j]] || verdicts.todo}`,
       `证据：${a["e" + j] || "未填写"}`,
     );
     if (x)
       lines.push(
         `问题：${x.id} · ${x.title} · ${stages[x.stage]}`,
         `责任：${x.owner || "待分配"} · 期限：${x.due || "未定"} · 风险：${x.risk}`,
-        `遏制与根因：${x.cause || "待补充"}`,
+        `临时遏制：${x.containment || "待补充"}`,
+        `根因与验证依据：${x.cause || "待补充"}`,
         `措施：${x.action || "待补充"}`,
         `验证：${x.evidence || "待补充"}`,
       );
