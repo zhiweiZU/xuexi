@@ -1,31 +1,17 @@
-# 质量工程工作台
+# Q-Workbench 质量工程工作台
 
-面向汽车制造业的中文质量工程工作台，涵盖质量体系导航、问题闭环、质量工具和资料库。
+面向汽车制造的中文本机工作台。直接打开 public/index.html 即可使用。线上入口为 https://zwqework.kz.ci 。
 
-## 当前功能
+- 工作台：实时统计、逾期和高风险优先队列、阶段分布、全局搜索。
+- 体系与条款：ISO 9001 和 IATF 16949 的自编学习主题、官方来源与组织要求笔记，不替代标准原文或组织受控文件。
+- 问题闭环：责任、期限、根因、措施、验证证据和阶段；筛选结果可导出 CSV。
+- 工具：组内能力、单值控制图、传统 RPN 和单参考值偏倚及重复性。仅供辅助分析。
+- 资料库：工作笔记、方法卡和 5 份原创空白模板。
 
-- ISO 9001 与 IATF 16949 体系主题导航
-- 8D / CAPA 问题登记与阶段筛选
-- 问题记录保存在当前浏览器，可推进阶段、导出 JSON 或恢复演示数据
-- Cp、Cpk、Cpu、Cpl 计算器
-- 资料分类和搜索界面
-- 8D、5Why、过程审核、PFMEA / 控制计划、CSR 矩阵空白模板下载
-- 响应式布局，支持桌面和手机浏览
+## 数据
 
-## Cloudflare Workers 部署
+当前浏览器 localStorage 保存问题、笔记、组织要求和风险表。首次读取兼容旧版 q-workbench-demo-cases-v2；新版使用 q-workbench-v3。旧版 JSON 只替换问题，新版备份恢复会替换全部工作数据。计算器输入不保存。清除浏览器数据前请先导出 JSON。公开站点无账号、云端同步或上传，请勿填写敏感资料。
 
-仓库根目录的 wrangler.jsonc 已明确指定静态资源目录为 public/，src/index.js 将请求转交给 Cloudflare 静态资源绑定。因此 Cloudflare Workers Builds 可继续使用 npx wrangler deploy。
+## 部署
 
-部署时会将 Worker 路由配置到 zwqework.kz.ci/*。该域名已委派到 Cloudflare nameserver；部署身份需要有该 zone 的 Workers Routes 权限。
-
-## 本地预览
-
-直接打开 public/index.html 即可查看界面。问题记录只保存在当前浏览器的 localStorage，不会上传到服务器；该版本没有账号、数据库或云端文件上传。清除浏览器数据会删除本机演示记录。
-
-## 私有资料
-
-在放入真实企业资料前，请先配置 Cloudflare Access 保护站点，再接入 D1 和私有 R2 存储及对应的身份校验。当前页面里的问题、数字和资料都是演示内容。
-
-## 标准说明
-
-标准导航内容为自编工作主题，不包含 ISO 或 IATF 标准全文，也不替代组织程序、顾客特殊要求和正式受控文件。标准版本或换版计划请以官方文件为准。
+Cloudflare Workers Builds 运行 npx wrangler deploy，配置见 wrangler.jsonc。路由 zwqework.kz.ci/*，静态目录 public/，图标使用本地 Lucide 0.468.0 子集，许可见 public/lucide-LICENSE.txt。

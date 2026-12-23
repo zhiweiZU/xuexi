@@ -1,44 +1,316 @@
-const pages = {overview:'工作台',standards:'体系与条款',closure:'问题闭环',toolbox:'质量工具',library:'资料库'};
-const $ = (s, root=document) => root.querySelector(s);
-const $$ = (s, root=document) => [...root.querySelectorAll(s)];
-const toast = message => { const el=$('#toast'); el.textContent=message; el.classList.add('show'); clearTimeout(window.__toast); window.__toast=setTimeout(()=>el.classList.remove('show'),2600); };
-const CASES_KEY='q-workbench-demo-cases-v2';
-const stageMeta={root:{label:'根因分析',cls:'red-stage',symbol:'!'},action:{label:'措施执行',cls:'amber-stage',symbol:'↻'},verify:{label:'有效性验证',cls:'blue-stage',symbol:'✓'},closed:{label:'已关闭',cls:'closed-stage',symbol:'✓'}};
-const demoCases=[
-  {id:'Q-D001',title:'壳体尺寸超差 · 客户退货',process:'机加工 · 特性尺寸 Ø24.00 ±0.10 mm',source:'客户投诉',risk:'高',stage:'root',owner:'质量工程',updatedAt:'12/22 09:42'},
-  {id:'Q-D002',title:'焊点外观一致性波动',process:'焊装 · 过程能力趋势异常',source:'过程监控',risk:'中',stage:'action',owner:'制造质量',updatedAt:'12/21 15:10'},
-  {id:'Q-D003',title:'供应商来料批次混料',process:'供应链 · 追溯与隔离',source:'来料异常',risk:'中',stage:'verify',owner:'供应商质量',updatedAt:'12/20 11:28'},
-  {id:'Q-D004',title:'终检漏检风险 · 标签错贴',process:'总装 · 防错验证待完成',source:'内部审核',risk:'低',stage:'verify',owner:'过程质量',updatedAt:'12/19 16:42'}
+const pages = {
+  overview: "工作台",
+  standards: "体系与条款",
+  closure: "问题闭环",
+  toolbox: "质量工具",
+  library: "资料库",
+};
+const navIcons = [
+  "layout-dashboard",
+  "book-open",
+  "list-checks",
+  "calculator",
+  "library",
 ];
-function loadCases(){try{const saved=JSON.parse(localStorage.getItem(CASES_KEY)||'null');if(Array.isArray(saved)&&saved.every(x=>x&&x.id&&x.title&&stageMeta[x.stage]))return saved;}catch(_){}return demoCases.map(x=>({...x}));}
-let cases=loadCases();
-let activeCaseFilter='all';
-function storeCases(){try{localStorage.setItem(CASES_KEY,JSON.stringify(cases));return true;}catch(_){toast('浏览器未能保存记录，请检查本机存储设置。');return false;}}
-function showPage(page){
-  if(!pages[page]) page='overview';
-  $$('.page').forEach(el=>el.classList.toggle('active',el.id==='page-'+page));
-  $$('.nav-item').forEach(el=>el.classList.toggle('active',el.dataset.page===page));
-  $('#pageCrumb').textContent=pages[page]; history.replaceState(null,'','#'+page);
-  $('#sidebar').classList.remove('open'); window.scrollTo({top:0,behavior:'smooth'});
+let page,
+  filter = "all",
+  tool = 0,
+  category = "全部";
+const empty = '<p class="empty">暂无匹配记录</p>';
+const matches = (x, q) =>
+  Object.values(x).join(" ").toLowerCase().includes(q.trim().toLowerCase());
+const filters = {
+  all: "全部",
+  open: "未关闭",
+  late: "已逾期",
+  high: "高风险未关闭",
+  ...stages,
+};
+function subset(k) {
+  return data.cases.filter(
+    (x) =>
+      k === "all" ||
+      k === x.stage ||
+      (k === "open" && x.stage !== "closed") ||
+      (k === "late" && overdue(x)) ||
+      (k === "high" && x.stage !== "closed" && x.risk === "高"),
+  );
 }
-function openModal(){ $('#modalBackdrop').hidden=false; setTimeout(()=>$('#caseForm input[name=title]').focus(),40); }
-function closeModal(){ $('#modalBackdrop').hidden=true; }
-$$('[data-page]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();showPage(el.dataset.page)}));
-$$('[data-toast]').forEach(el=>el.addEventListener('click',()=>toast(el.dataset.toast)));
-$$('[data-open-modal]').forEach(el=>el.addEventListener('click',openModal));
-$('#closeModal').addEventListener('click',closeModal); $('#cancelModal').addEventListener('click',closeModal);
-$('#modalBackdrop').addEventListener('click',e=>{if(e.target.id==='modalBackdrop') closeModal()});
-$('#mobileMenu').addEventListener('click',()=>$('#sidebar').classList.toggle('open'));
-$('#caseForm .form-disclaimer').textContent='演示记录保存在当前浏览器，不会上传到服务器；请勿填写敏感信息。';
-document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#globalSearch').focus()}if(e.key==='Escape')closeModal()});
-function filterLibrary(query,kind='all'){ $$('.resource-card',$('#resourceGrid')).forEach(card=>{const a=kind==='all'||card.dataset.kind===kind;const b=!query||card.textContent.toLowerCase().includes(query.toLowerCase());card.style.display=a&&b?'flex':'none'}); }
-$('#globalSearch').addEventListener('input',e=>{const q=e.target.value.trim();if(!q)return;showPage('library');$('#librarySearch').value=q;filterLibrary(q)});
-$('#librarySearch').addEventListener('input',e=>filterLibrary(e.target.value));
-$$('[data-libfilter]').forEach(btn=>btn.addEventListener('click',()=>{$$('[data-libfilter]').forEach(x=>x.classList.remove('active'));btn.classList.add('active');filterLibrary($('#librarySearch').value,btn.dataset.libfilter)}));
-$$('[data-filter]').forEach(btn=>btn.addEventListener('click',()=>{$$('[data-filter]').forEach(x=>x.classList.remove('selected'));btn.classList.add('selected');const f=btn.dataset.filter;let n=0;$$('.issue-row').forEach(row=>{const yes=f==='all'||row.dataset.stage===f;row.style.display=yes?'grid':'none';if(yes)n++});$('#emptyState').hidden=n!==0}));
-const num=id=>Number.parseFloat($(id).value);
-function calculate(){const usl=num('#usl'),lsl=num('#lsl'),mean=num('#mean'),sigma=num('#sigma');if(!(usl>lsl&&sigma>0&&Number.isFinite(mean))){toast('请检查规格上下限、均值和标准差。');return}const cp=(usl-lsl)/(6*sigma),cpu=(usl-mean)/(3*sigma),cpl=(mean-lsl)/(3*sigma),cpk=Math.min(cpu,cpl);$('#cpValue').textContent=cp.toFixed(2);$('#cpuValue').textContent=cpu.toFixed(2);$('#cplValue').textContent=cpl.toFixed(2);$('#cpkValue').textContent=cpk.toFixed(2);$('#cpMeter').style.width=Math.min(100,Math.max(8,cp/2*100))+'%';$('#cpkMeter').style.width=Math.min(100,Math.max(8,cpk/2*100))+'%'}
-$('#calculateCpk').addEventListener('click',calculate);['#usl','#lsl','#mean','#sigma'].forEach(id=>$(id).addEventListener('change',calculate));
-function escapeHtml(v){return String(v).replace(/[&<>\x27\x22]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
-$('#caseForm').addEventListener('submit',e=>{e.preventDefault();const data=new FormData(e.target);const title=data.get('title').trim();if(!title)return;const id='Q-'+String(2409+Math.max(0,$$('.issue-row').length-4)).padStart(4,'0');const risk=data.get('risk');const priority=risk==='高'?'high-priority':risk==='低'?'low-priority':'medium-priority';const riskClass=risk==='高'?'high-risk':risk==='低'?'low-risk':'medium-risk';const row=document.createElement('article');row.className='issue-row';row.dataset.stage='root';row.innerHTML='<div class="issue-title"><span class="priority-dot '+priority+'"></span><span><strong>'+escapeHtml(title)+'</strong><small>'+id+' · '+escapeHtml(data.get('process')||'待补充过程')+'</small></span></div><span>'+escapeHtml(data.get('source'))+' <small>新建记录</small></span><span><b class="case-stage red-stage">根因分析</b></span><span>待分配</span><span>刚刚</span><span class="risk-tag '+riskClass+'">'+escapeHtml(risk)+'</span>';$('#issueRows').prepend(row);const count=6+$$('.issue-row').length-4;$('#openCount').textContent=String(count).padStart(2,'0');$('#closureTotal').textContent=String(count).padStart(2,'0');closeModal();e.target.reset();toast('问题已创建，已进入根因分析阶段。');showPage('closure')});
-const initial=(location.hash||'#overview').slice(1);showPage(pages[initial]?initial:'overview');calculate();
+function rows(list) {
+  return (
+    list
+      .map((x) =>
+        btn(
+          "case:" + data.cases.indexOf(x),
+          `<span><strong>${esc(x.title)}</strong><small>${esc([x.id, x.source, x.process].filter(Boolean).join(" · "))}</small></span><span class="tag ${x.stage}">${stages[x.stage]}</span><span class="${x.risk === "高" ? "danger" : ""}">${x.risk}风险</span><span>${esc(x.owner || "待分配")}</span><span class="${overdue(x) ? "danger" : ""}">${x.due ? (overdue(x) ? "已逾期 " : "截止 ") + esc(x.due) : "未定期限"}<small>更新 ${esc(x.updatedAt)}</small></span>${icon("chevron-right")}`,
+          "row",
+        ),
+      )
+      .join("") || empty
+  );
+}
+const ranked = () =>
+  subset("open").sort(
+    (a, b) =>
+      Number(!!overdue(b)) - Number(!!overdue(a)) ||
+      "高中低".indexOf(a.risk) - "高中低".indexOf(b.risk) ||
+      (a.due || "9999").localeCompare(b.due || "9999"),
+  );
+function overview() {
+  const total = data.cases.length;
+  return `<div class="metrics">${["open", "high", "late", "verify"].map((k, i) => btn("list:" + k, `${icon(["clipboard-list", "triangle-alert", "clock", "circle-check"][i])}<span>${filters[k]}</span><strong>${subset(k).length}</strong>`)).join("")}</div>
+<div class="split"><section>${titleBar("优先处理", btn("list:open", "全部未关闭 " + icon("arrow-up-right")))}${ranked().length ? rows(ranked().slice(0, 5)) : '<p class="empty">暂无未关闭问题</p>' || ""}</section><section>${titleBar("闭环进度")}<div class="percent">${total ? Math.round((100 * subset("closed").length) / total) + "%" : "暂无记录"} <small>关闭率</small></div><div class="track">${Object.keys(
+    stages,
+  )
+    .map(
+      (k) =>
+        `<i class="${k}" style="width:${(subset(k).length / (total || 1)) * 100}%"></i>`,
+    )
+    .join("")}</div>${Object.keys(stages)
+    .map((k) =>
+      btn(
+        "list:" + k,
+        `<i class="dot ${k}"></i>${stages[k]}<b>${subset(k).length}</b>`,
+        "link",
+      ),
+    )
+    .join("")}</section></div>
+${titleBar("常用工具")}<div class="metrics shortcuts">${methods.map((m, i) => btn("tool:" + i, m + icon("arrow-up-right"))).join("")}</div>`;
+}
+function closure() {
+  return `<div class="bar">${btn("backup", "备份与恢复")}${btn("csv", "导出筛选 CSV")}<a download href="templates/8d-template.md">下载 8D 模板</a></div><div class="bar tabs">${Object.keys(
+    filters,
+  )
+    .map((k) =>
+      btn(
+        "filter:" + k,
+        filters[k] + " " + subset(k).length,
+        filter === k ? "selected" : "",
+      ),
+    )
+    .join(
+      "",
+    )}</div><input id="local" type="search" placeholder="筛选编号、问题、来源或责任人" aria-label="筛选问题"><div id="list"></div>`;
+}
+function entries() {
+  return [...topics, ...resources, ...data.notes].map((x, i) => ({
+    ...x,
+    act:
+      i < topics.length + resources.length
+        ? "read:" + i
+        : "note:" + (i - topics.length - resources.length),
+  }));
+}
+function catalog() {
+  const std = page === "standards";
+  return (
+    (std ? official : "<p>原创模板与本机笔记 · 下载后请按组织程序调整</p>") +
+    `<div class="bar tabs">${["全部", ...(std ? ["ISO 9001", "IATF 16949", "组织要求"] : ["模板", "方法", "笔记"])].map((k) => btn("category:" + k, k, k === category ? "selected" : "")).join("")}<input id="local" type="search" placeholder="筛选标题或内容" aria-label="筛选条目"></div><div id="list" class="cards"></div>`
+  );
+}
+const fileLink = (x) =>
+  x.kind === "模板" && x.file
+    ? `<a download href="templates/${x.file}">${icon("download")} 下载 ${x.file.split(".").pop().toUpperCase()}</a>`
+    : "";
+function visibleCases() {
+  return subset(filter).filter((x) => matches(x, $("#local").value));
+}
+function updateList() {
+  const q = $("#local").value;
+  if (page === "closure") $("#list").innerHTML = rows(visibleCases());
+  else
+    $("#list").innerHTML =
+      entries()
+        .filter(
+          (x) =>
+            ["组织要求", "ISO 9001", "IATF 16949"].includes(x.kind) ===
+              (page === "standards") &&
+            (category === "全部" || category === x.kind) &&
+            matches(x, q),
+        )
+        .map(
+          (x) =>
+            `<article><small>${x.kind}</small><h3>${esc(x.title)}</h3><p>${esc(x.body)}</p><div class="bar">${btn(x.act, x.act.startsWith("read") ? "查看详情" : "编辑")}${fileLink(x)}</div></article>`,
+        )
+        .join("") || empty;
+  icons();
+}
+function render() {
+  page = Object.hasOwn(pages, location.hash.slice(1))
+    ? location.hash.slice(1)
+    : "overview";
+  $("#crumb").textContent = "质量工程 / " + pages[page];
+  document.title = pages[page] + " · Q-Workbench";
+  $("nav").innerHTML = Object.entries(pages)
+    .map(
+      ([k, name], i) =>
+        `<a href="#${k}" class="${k === page ? "selected" : ""}">${icon(navIcons[i])}${name}</a>`,
+    )
+    .join("");
+  const action = {
+    overview: ["case:-1", "新建问题"],
+    closure: ["case:-1", "新建问题"],
+    library: ["note:-1", "添加笔记"],
+    standards: ["note:-1", "添加组织要求"],
+  }[page];
+  $("main").innerHTML =
+    (blocked
+      ? '<p class="danger">本机存储读取失败，当前仅显示示例，已暂停写入。</p>'
+      : "") +
+    `<div class="bar heading"><div><small>${page === "overview" ? new Date().toLocaleDateString("zh-CN", { dateStyle: "full" }) : "Q-WORKBENCH"}</small><h1>${page === "overview" ? "质量概览" : pages[page]}</h1></div>${action ? btn(action[0], icon("plus") + action[1], "primary") : ""}</div>` +
+    {
+      overview,
+      closure,
+      library: catalog,
+      standards: catalog,
+      toolbox: toolbox,
+    }[page]();
+  if ($("#local")) {
+    $("#local").oninput = updateList;
+    updateList();
+  }
+  if (page === "toolbox") setupTool();
+  icons();
+}
+const search = $("#query"),
+  results = $("#results");
+function find() {
+  const q = search.value.trim();
+  results.hidden = !q;
+  if (!q) return;
+  results.innerHTML =
+    [
+      ...data.cases.map((x, i) => ({ ...x, kind: "问题", act: "case:" + i })),
+      ...entries(),
+      ...methods.map((title, i) => ({ title, kind: "工具", act: "tool:" + i })),
+    ]
+      .filter((x) => matches(x, q))
+      .map((x) => btn(x.act, `<small>${x.kind}</small>${esc(x.title)}`))
+      .join("") || empty;
+}
+search.oninput = search.onfocus = find;
+document.onkeydown = (e) => {
+  if (dialog.open) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    search.focus();
+  }
+  if (e.key === "Escape") results.hidden = true;
+  if (
+    e.key === "Enter" &&
+    !e.isComposing &&
+    e.target === search &&
+    !results.hidden
+  )
+    results.querySelector("button")?.click();
+};
+function csv() {
+  const fields = [
+    "id",
+    "title",
+    "source",
+    "process",
+    "owner",
+    "stage",
+    "risk",
+    "due",
+    "cause",
+    "action",
+    "evidence",
+    "updatedAt",
+  ];
+  const quote = (s) =>
+    '"' +
+    String(s ?? "")
+      .replace(/^(?=\s*[=+@-])/, "'")
+      .replaceAll('"', '""') +
+    '"';
+  download(
+    "问题清单.csv",
+    "\uFEFF编号,问题,来源,过程,责任人,阶段,风险,期限,根因,措施,证据,更新\r\n" +
+      visibleCases()
+        .map((x) =>
+          fields
+            .map((k) => quote(k === "stage" ? stages[x.stage] : x[k]))
+            .join(","),
+        )
+        .join("\r\n"),
+  );
+}
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-act]");
+  if (e.target !== search) results.hidden = true;
+  if (!el) return;
+  if (results.contains(el)) search.value = "";
+  const [act, v] = el.dataset.act.split(":"),
+    i = Number(v);
+  switch (act) {
+    case "close":
+      dialog.close();
+      break;
+    case "case":
+      issue(i);
+      break;
+    case "note":
+      note(
+        i,
+        data.notes[i]?.kind || (page === "library" ? "笔记" : "组织要求"),
+      );
+      break;
+    case "read": {
+      const x = entries()[i];
+      modal(x.title, `<p>${esc(x.body)}</p>${fileLink(x)}`);
+      break;
+    }
+    case "list":
+      filter = v;
+      location.hash = "closure";
+      break;
+    case "filter":
+    case "category": {
+      const q = $("#local").value;
+      if (act === "filter") filter = v;
+      else category = v;
+      render();
+      $("#local").value = q;
+      updateList();
+      break;
+    }
+    case "tool":
+      tool = i;
+      if (page === "toolbox") render();
+      else location.hash = "toolbox";
+      break;
+    case "risk":
+      risk(i);
+      break;
+    case "backup":
+      backup();
+      break;
+    case "import":
+      $("#restore").click();
+      break;
+    case "export":
+      download(
+        "Q-Workbench-" + today() + ".json",
+        JSON.stringify({ ...data, exportedAt: new Date() }, null, 2),
+      );
+      break;
+    case "csv":
+      csv();
+      break;
+    case "reset":
+      if (confirm("恢复四条演示问题并替换本机问题记录？笔记和风险表将保留。")) {
+        filter = "all";
+        commit({ cases: demo });
+      }
+      break;
+  }
+});
+window.onhashchange = () => {
+  category = "全部";
+  dialog.close();
+  render();
+  window.scrollTo(0, 0);
+};
+render();
