@@ -1,6 +1,7 @@
 const pages = {
   overview: "工作台",
   standards: "体系与条款",
+  audits: "过程审核",
   closure: "问题闭环",
   toolbox: "质量工具",
   library: "资料库",
@@ -8,6 +9,7 @@ const pages = {
 const navIcons = [
   "layout-dashboard",
   "book-open",
+  "clipboard-list",
   "list-checks",
   "calculator",
   "library",
@@ -149,6 +151,7 @@ function render() {
     .join("");
   const action = {
     overview: ["case:-1", "新建问题"],
+    audits: ["audit:-1", "新建审核"],
     closure: ["case:-1", "新建问题"],
     library: ["note:-1", "添加笔记"],
     standards: ["note:-1", "添加组织要求"],
@@ -160,6 +163,7 @@ function render() {
     `<div class="bar heading"><div><small>${page === "overview" ? new Date().toLocaleDateString("zh-CN", { dateStyle: "full" }) : "Q-WORKBENCH"}</small><h1>${page === "overview" ? "质量概览" : pages[page]}</h1></div>${action ? btn(action[0], icon("plus") + action[1], "primary") : ""}</div>` +
     {
       overview,
+      audits,
       closure,
       library: catalog,
       standards: catalog,
@@ -181,6 +185,7 @@ function find() {
   results.innerHTML =
     [
       ...data.cases.map((x, i) => ({ ...x, kind: "问题", act: "case:" + i })),
+      ...data.audits.map((x, i) => ({ ...x, kind: "审核", act: "audit:" + i })),
       ...entries(),
       ...methods.map((title, i) => ({ title, kind: "工具", act: "tool:" + i })),
     ]
@@ -245,6 +250,15 @@ document.addEventListener("click", (e) => {
   const [act, v] = el.dataset.act.split(":"),
     i = Number(v);
   switch (act) {
+    case "audit":
+      auditForm(i);
+      break;
+    case "report":
+      report(i);
+      break;
+    case "finding":
+      finding(i, Number(el.dataset.act.split(":")[2]));
+      break;
     case "close":
       dialog.close();
       break;
@@ -300,7 +314,11 @@ document.addEventListener("click", (e) => {
       csv();
       break;
     case "reset":
-      if (confirm("恢复四条演示问题并替换本机问题记录？笔记和风险表将保留。")) {
+      if (
+        confirm(
+          "恢复四条演示问题并替换本机问题记录？审核表、笔记和风险表将保留，原整改关联将移除。",
+        )
+      ) {
         filter = "all";
         commit({ cases: demo });
       }

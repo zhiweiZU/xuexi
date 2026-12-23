@@ -117,7 +117,7 @@ function download(name, text) {
 function valid(d) {
   if (
     !d ||
-    !["cases", "notes", "risks"].every(
+    !["cases", "notes", "risks", "audits"].every(
       (k) =>
         Array.isArray(d[k]) &&
         d[k].every(
@@ -131,6 +131,7 @@ function valid(d) {
   )
     return false;
   return (
+    validAudits(d) &&
     d.cases.every(
       (x) =>
         x.id &&
@@ -152,7 +153,7 @@ function valid(d) {
     )
   );
 }
-let data = { cases: demo, notes: [], risks: [] },
+let data = { cases: demo, notes: [], risks: [], audits: [] },
   snapshot,
   blocked = false;
 try {
@@ -162,6 +163,7 @@ try {
     snapshot !== null
       ? JSON.parse(snapshot)
       : { ...data, cases: old === null ? demo : JSON.parse(old) };
+  if (!Object.hasOwn(saved, "audits")) saved.audits = [];
   if (!valid(saved)) throw Error();
   data = saved;
 } catch {
@@ -195,7 +197,7 @@ function editList(k, i, obj) {
 function backup() {
   modal(
     "备份与恢复",
-    `<p>本机记录：${data.cases.length} 条问题、${data.notes.length} 条笔记与要求、${data.risks.length} 条风险。清除浏览器数据会丢失记录。</p><div class="bar">${btn("export", "导出 JSON", "primary")}${btn("import", "导入 JSON")}${btn("reset", "恢复演示问题", "danger")}</div>`,
+    `<p>本机记录：${data.audits.length} 份审核、${data.cases.length} 条问题、${data.notes.length} 条笔记与要求、${data.risks.length} 条风险。清除浏览器数据会丢失记录。</p><div class="bar">${btn("export", "导出 JSON", "primary")}${btn("import", "导入 JSON")}${btn("reset", "恢复演示问题", "danger")}</div>`,
   );
 }
 $("#restore").onchange = async (e) => {
@@ -206,15 +208,23 @@ $("#restore").onchange = async (e) => {
     if (f.size > 12000000) throw Error();
     let d = JSON.parse(await f.text());
     const old = !("notes" in d) && !("risks" in d) && Array.isArray(d.cases);
+    const hasAudits = Object.hasOwn(d, "audits");
+    if (old && hasAudits) throw Error();
     if (old) d = { ...data, cases: d.cases };
+    if (!hasAudits) d.audits = data.audits;
     if (!valid(d)) throw Error();
     if (
       confirm(
-        `将替换本机 ${old ? "问题记录" : "全部工作数据"}，导入 ${d.cases.length} 条问题${old ? "" : `、${d.notes.length} 条笔记与要求、${d.risks.length} 条风险`}。确认继续？`,
+        `将替换本机${old ? "问题记录" : "问题、笔记、要求和风险表"}，导入 ${d.cases.length} 条问题。${hasAudits ? "审核表将替换为 " + d.audits.length + " 份。" : "保留现有审核表，原整改关联可能丢失。"}确认继续？`,
       )
     ) {
       filter = "all";
-      commit({ cases: d.cases, notes: d.notes, risks: d.risks });
+      commit({
+        cases: d.cases,
+        notes: d.notes,
+        risks: d.risks,
+        audits: d.audits,
+      });
     }
   } catch {
     alert("无法导入，请选择有效的工作台 JSON 备份（最多 12 MB）。");
@@ -222,11 +232,14 @@ $("#restore").onchange = async (e) => {
 };
 const today = () => new Date().toLocaleDateString("sv-SE");
 const overdue = (x) => x.stage !== "closed" && x.due && x.due < today();
-function issue(i) {
-  const x = data.cases[i] || {};
+function issue(i, initial = {}) {
+  const x = data.cases[i] || initial;
   modal(
     x.id || "新建问题",
-    field("问题描述", "title", x.title, "text", 'required maxlength="160"') +
+    (x.auditId
+      ? `<div class="check"><b>审核 ${esc(x.auditId)}</b><p>${esc(x.auditCheck)}</p>${esc(x.auditEvidence)}</div>`
+      : "") +
+      field("问题描述", "title", x.title, "text", 'required maxlength="160"') +
       `<div class="grid">` +
       field("来源", "source", x.source || "过程异常") +
       field("过程 / 产品", "process", x.process) +
