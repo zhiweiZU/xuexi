@@ -240,7 +240,7 @@ function issue(i, initial = {}) {
       ? `<div class="check"><b>审核 ${esc(x.auditId)}</b><p>${esc(x.auditCheck)}</p>${esc(x.auditEvidence)}</div>`
       : "") +
       field("问题描述", "title", x.title, "text", 'required maxlength="160"') +
-      `<div class="grid">` +
+      analysisFields() + `<div class="grid" data-panel="0">` +
       field("来源", "source", x.source || "过程异常") +
       field("过程 / 产品", "process", x.process) +
       field("责任人 / 职能", "owner", x.owner) +
@@ -248,12 +248,13 @@ function issue(i, initial = {}) {
       select("风险", "risk", { 高: "高", 中: "中", 低: "低" }, x.risk || "中") +
       select("当前阶段", "stage", stages, x.stage) +
       "</div>" +
-      field("临时遏制与根因", "cause", x.cause, "area") +
-      field("纠正措施", "action", x.action, "area") +
-      field("有效性验证与证据", "evidence", x.evidence, "area"),
+      reportFields(x),
     (v) => {
-      if (v.stage === "closed" && !v.evidence)
+      if (v.stage === "closed" && !v.evidence) {
+        showPanel(1);
+        dialog.querySelector('[name=evidence]').focus();
         return alert("请先填写关闭验证证据。");
+      }
       const id = x.id || "Q-" + Date.now();
       filter = "all";
       if (
@@ -268,6 +269,12 @@ function issue(i, initial = {}) {
     },
     x.id ? () => editList("cases", i) : null,
   );
+  const form=dialog.querySelector('form');
+  form.dataset.id=x.id||'';
+  form.dataset.audit=x.auditId||'';
+  form.dataset.proof=x.auditEvidence||'';
+  form.addEventListener('invalid',e=>{const panel=e.target.closest('[data-panel]');if(panel)showPanel(Number(panel.dataset.panel))},true);
+  showPanel(0);
 }
 function note(i, kind) {
   const x = data.notes[i] || {};

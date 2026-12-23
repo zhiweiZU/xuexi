@@ -77,10 +77,11 @@ function overview() {
       ),
     )
     .join("")}</section></div>
+${dashboard()}
 ${titleBar("常用工具")}<div class="metrics shortcuts">${methods.map((m, i) => btn("tool:" + i, m + icon("arrow-up-right"))).join("")}</div>`;
 }
 function closure() {
-  return `<div class="bar">${btn("backup", "备份与恢复")}${btn("csv", "导出筛选 CSV")}<a download href="templates/8d-template.md">下载 8D 模板</a></div><div class="bar tabs">${Object.keys(
+  return `<div class="bar">${btn("backup", "备份与恢复")}${btn("filteredExcel",icon('download')+"导出筛选 Excel")}${btn("csv", "导出筛选 CSV")}<a download href="templates/8d-template.md">下载 8D 模板</a></div><div class="bar tabs">${Object.keys(
     filters,
   )
     .map((k) =>
@@ -250,6 +251,8 @@ document.addEventListener("click", (e) => {
   const [act, v] = el.dataset.act.split(":"),
     i = Number(v);
   switch (act) {
+    case 'panel':showPanel(i);break;
+    case 'singleExcel':case 'filteredExcel':case 'boardExcel':workbook(act.replace('Excel',''),el);break;
     case "audit":
       auditForm(i);
       break;
