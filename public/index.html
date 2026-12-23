@@ -1,1 +1,376 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="面向汽车制造质量工程师的公开学习资料、工具与方法卡目录"><title>质量工程资料库 · Q-Workbench</title><link rel="stylesheet" href="catalog-site.css?v=1"></head><body><header class="topbar"><a class="brand" href="#home"><span class="brand-mark">Q</span><span>Q-Workbench</span></a><nav><a href="#home">首页</a><a href="#library">资料库</a><a href="#methods">方法卡</a><a href="workbench.html#overview">进入工作台</a><a href="#about">关于</a></nav><button id="themeToggle" aria-label="切换主题">☼</button></header><main id="home"><section class="hero"><div><p class="eyebrow">汽车制造 · 质量工程</p><h1>把质量方法，<br><em>整理成可用的资料库。</em></h1><p class="lead">从体系条款、过程审核到 8D、SPC 和 PFMEA，集中查找经过整理的公开学习内容。</p><div class="search"><span>⌕</span><input id="searchInput" type="search" placeholder="搜索主题、工具或方法卡"><kbd>/</kbd></div><div class="links"><a href="#library">浏览全部资料 →</a><a href="workbench.html#overview">进入工作台 →</a></div></div><div class="hero-art"><div class="art-card main-card"><small>01</small><b>问题闭环</b><span>识别 · 分析 · 验证</span></div><div class="art-card side-card"><b>CPK</b><strong>1.67</strong><span>过程能力</span></div><div class="stamp">Q<small>QUALITY</small></div></div></section><section class="quick"><div><b>12</b><span>体系主题</span></div><div><b>08</b><span>方法卡</span></div><div><b>05</b><span>空白模板</span></div><div><b>24/7</b><span>随时可查</span></div></section><section class="content" id="library"><div class="heading"><div><p class="eyebrow">精选内容</p><h2>从这里开始</h2></div></div><div class="cards" id="featuredGrid"></div><div class="heading all"><div><p class="eyebrow">全部资料</p><h2>按主题查找</h2></div><div id="filters"></div></div><div class="cards" id="libraryGrid"></div><p id="emptyState" hidden>没有找到匹配的资料，换个关键词试试。</p></section><section class="methods" id="methods"><div><p class="eyebrow">工作方法</p><h2>每天都能用上的质量方法卡</h2><p>把复杂的方法拆成现场可执行的步骤，适合复习、培训和问题分析。</p></div><div class="method-list"><a href="#library"><b>8D</b><span>团队问题解决</span><i>→</i></a><a href="#library"><b>5Why</b><span>追溯发生与流出根因</span><i>→</i></a><a href="#library"><b>SPC</b><span>监控过程稳定性</span><i>→</i></a></div></section><section class="about" id="about"><div><p class="eyebrow">关于这个站点</p><h2>一个轻量、公开、可持续维护的质量学习入口。</h2></div><p>本站采用静态内容发布，不需要登录，不收集个人资料，也不保存用户提交。内容用于学习和现场讨论，正式审核与认证请以组织受控文件和标准原文为准。</p></section></main><footer><span>© 2026 Q-Workbench</span><span>本地静态内容 · 不收集用户数据</span></footer><dialog id="detailDialog"><button id="dialogClose" aria-label="关闭">×</button><div id="dialogContent"></div></dialog><script src="catalog-site.js?v=1"></script></body></html>
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Q-Workbench 质量工程资料库：体系条款、质量工具、问题解决方法与原创空白模板，让每一次改善都有据可循。"
+    />
+    <meta name="theme-color" content="#103a39" />
+    <meta property="og:title" content="质量工程资料库 · Q-Workbench" />
+    <meta
+      property="og:description"
+      content="从方法到实践，让质量工作更有章法。"
+    />
+    <link rel="canonical" href="https://zwqework.kz.ci/" />
+    <link rel="icon" href="assets/q-mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="catalog-site.css?v=20261223b" />
+    <link rel="preload" as="image" href="assets/architecture.jpg" />
+    <title>质量工程资料库 · Q-Workbench</title>
+    <script>
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem("q-theme") === "dark" ? "dark" : "light";
+      } catch (e) {}
+    </script>
+    <script src="catalog-data.js?v=20261223b" defer></script>
+    <script src="catalog-site.js?v=20261223b" defer></script>
+  </head>
+  <body>
+    <a href="#library" class="skip-link">跳转到资料库</a>
+    <header class="topbar" id="topbar">
+      <div class="nav-inner wrap">
+        <a class="brand" href="#home" aria-label="Q-Workbench 首页"
+          ><span class="brand-mark">Q<span></span></span
+          ><span>Q-Workbench<small>质量工程资料库</small></span></a
+        >
+        <nav class="desktop-nav" aria-label="主导航">
+          <a href="#home" class="nav-link active" data-nav="home">首页</a>
+          <a href="#library" class="nav-link" data-nav="library">资料库</a>
+          <a href="#methods" class="nav-link" data-nav="methods">方法卡</a>
+          <a href="#templates" class="nav-link" data-nav="templates"
+            >模板下载</a
+          >
+          <a href="#about" class="nav-link" data-nav="about">关于本站</a>
+        </nav>
+        <div class="nav-actions">
+          <button
+            type="button"
+            class="icon-btn"
+            id="savedNav"
+            aria-label="查看我的收藏"
+            title="我的收藏"
+          >
+            <span data-icon="bookmark"></span
+            ><span class="save-dot" hidden></span>
+          </button>
+          <button
+            type="button"
+            class="icon-btn"
+            id="themeToggle"
+            aria-label="切换为深色主题"
+            title="切换主题"
+          >
+            <span data-icon="moon"></span>
+          </button>
+          <a href="workbench.html#overview" class="workbench-link"
+            >进入工作台 <span data-icon="arrow-up-right"></span
+          ></a>
+          <button
+            type="button"
+            class="icon-btn menu-toggle"
+            id="menuToggle"
+            aria-expanded="false"
+            aria-controls="mobileNav"
+            aria-label="打开导航菜单"
+          >
+            <span data-icon="menu"></span>
+          </button>
+        </div>
+      </div>
+      <nav id="mobileNav" class="mobile-nav" aria-label="手机导航" hidden>
+        <a href="#home">首页</a><a href="#library">资料库</a
+        ><a href="#methods">方法卡</a><a href="#templates">模板下载</a
+        ><a href="#about">关于本站</a
+        ><a href="workbench.html#overview">进入工作台 ↗</a>
+      </nav>
+    </header>
+    <main id="home">
+      <section class="hero" aria-labelledby="heroTitle">
+        <div class="hero-grid" aria-hidden="true"></div>
+        <span class="hero-coordinate" aria-hidden="true"
+          >PRECISION / PROCESS / PROGRESS</span
+        >
+        <div class="hero-content wrap">
+          <div class="hero-eyebrow">
+            <span></span> 为每一位质量工程师，积累向前的力量
+          </div>
+          <h1 id="heroTitle">让质量方法，<span>成为工作的底气。</span></h1>
+          <p class="hero-sub">
+            从体系条款到现场改善，一站查找实用资料、方法与模板。
+          </p>
+          <form class="hero-search" id="searchForm" role="search">
+            <span data-icon="search"></span>
+            <input
+              id="searchInput"
+              type="search"
+              aria-label="搜索质量工程资料"
+              placeholder="搜索资料、方法或工具，如 8D、SPC、PFMEA…"
+              autocomplete="off"
+              maxlength="100"
+            />
+            <kbd aria-hidden="true">/</kbd
+            ><button type="submit">
+              搜索 <span data-icon="arrow-right"></span>
+            </button>
+          </form>
+          <div class="hot-search">
+            <span>热门搜索</span
+            ><button type="button" data-query="8D">8D 问题解决</button
+            ><button type="button" data-query="IATF">IATF 16949</button
+            ><button type="button" data-query="SPC">SPC</button
+            ><button type="button" data-query="PFMEA">PFMEA</button
+            ><button type="button" data-query="5Why">5Why</button>
+          </div>
+          <div class="hero-foot">
+            <span><span data-icon="check-circle"></span> 公开学习</span><i></i
+            ><span>原创模板</span><i></i><span>持续整理</span>
+          </div>
+        </div>
+        <div class="hero-edition" aria-hidden="true">
+          <span>Q / KNOWLEDGE BASE</span><b>把每一次经验，变成下一次改善。</b>
+        </div>
+      </section>
+      <div class="wrap main-wrap">
+        <section class="category-shortcuts" aria-label="快捷分类">
+          <a href="#category=体系条款" class="category-shortcut"
+            ><span class="category-icon teal" data-icon="book"></span
+            ><span><b>体系与条款</b><small>读懂标准，连接现场</small></span
+            ><span data-icon="arrow-up-right" class="shortcut-arrow"></span
+          ></a>
+          <a href="#category=质量工具" class="category-shortcut"
+            ><span class="category-icon blue" data-icon="chart"></span
+            ><span><b>质量工具</b><small>用数据，找到改善方向</small></span
+            ><span data-icon="arrow-up-right" class="shortcut-arrow"></span
+          ></a>
+          <a href="#methods" class="category-shortcut"
+            ><span class="category-icon orange" data-icon="layers"></span
+            ><span><b>问题解决方法</b><small>从发现问题到有效闭环</small></span
+            ><span data-icon="arrow-up-right" class="shortcut-arrow"></span
+          ></a>
+          <a href="#templates" class="category-shortcut"
+            ><span class="category-icon violet" data-icon="download"></span
+            ><span><b>实用模板</b><small>拿来即用，专注执行</small></span
+            ><span data-icon="arrow-up-right" class="shortcut-arrow"></span
+          ></a>
+        </section>
+        <div class="announcement">
+          <span class="announcement-label"
+            ><span data-icon="megaphone"></span> 站点公告</span
+          >
+          <p>资料库焕新上线。好方法值得被整理，更值得被用起来。</p>
+          <button type="button" id="updateNotice">
+            查看更新 <span data-icon="chevron-right"></span>
+          </button>
+        </div>
+        <section
+          class="featured-section"
+          id="featured"
+          aria-labelledby="featuredTitle"
+        >
+          <div class="section-heading">
+            <div class="heading-title">
+              <span class="section-symbol" data-icon="sparkles"></span>
+              <h2 id="featuredTitle">从这里开始</h2>
+              <span class="section-subtitle">值得收藏的工程师必修课</span>
+            </div>
+            <a class="text-link" href="#library"
+              >探索全部资料 <span data-icon="arrow-right"></span
+            ></a>
+          </div>
+          <div id="featuredGrid" class="featured-grid"></div>
+        </section>
+        <section
+          class="library-section"
+          id="library"
+          aria-labelledby="libraryTitle"
+        >
+          <div class="section-heading library-heading">
+            <div class="heading-title">
+              <span class="section-symbol" data-icon="library"></span>
+              <h2 id="libraryTitle">探索资料库</h2>
+              <span id="totalCount" class="count-badge"></span>
+            </div>
+            <button
+              type="button"
+              class="saved-filter"
+              id="savedFilter"
+              aria-pressed="false"
+            >
+              <span data-icon="bookmark"></span> 我的收藏
+              <span id="savedCount">0</span>
+            </button>
+          </div>
+          <div class="filter-panel">
+            <div class="filter-row">
+              <span class="filter-label">内容分类</span>
+              <div
+                id="filters"
+                class="filter-options"
+                aria-label="内容分类"
+              ></div>
+            </div>
+            <div class="filter-row topic-row">
+              <span class="filter-label">热门主题</span>
+              <div id="topicFilters" class="filter-options topic-options"></div>
+              <button type="button" id="resetFilters" class="reset-filters">
+                <span data-icon="reset"></span> 重置
+              </button>
+            </div>
+          </div>
+          <div class="library-layout">
+            <div class="library-main">
+              <div class="results-toolbar">
+                <p id="resultCount" role="status" aria-live="polite"></p>
+                <div class="results-controls">
+                  <label class="sort-label"
+                    ><span class="sr-only">排列顺序</span
+                    ><select id="sortSelect">
+                      <option value="recommended">推荐排序</option>
+                      <option value="name">名称排序</option>
+                      <option value="type">分类排序</option>
+                    </select></label
+                  >
+                  <div class="view-toggle" aria-label="显示方式">
+                    <button
+                      type="button"
+                      id="gridView"
+                      class="active"
+                      aria-label="卡片视图"
+                      aria-pressed="true"
+                    >
+                      <span data-icon="grid"></span></button
+                    ><button
+                      type="button"
+                      id="listView"
+                      aria-label="列表视图"
+                      aria-pressed="false"
+                    >
+                      <span data-icon="list"></span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div id="libraryGrid" class="resource-grid"></div>
+              <div id="emptyState" class="empty-state" hidden>
+                <span data-icon="search"></span>
+                <h3>暂时没有找到资料</h3>
+                <p id="emptyMessage">试试其他关键词，或清除筛选条件。</p>
+                <button type="button" class="primary-btn" id="emptyReset">
+                  浏览全部资料
+                </button>
+              </div>
+              <div class="library-bottom">
+                <span id="pageSummary"></span>
+                <nav id="pagination" aria-label="资料分页"></nav>
+              </div>
+            </div>
+            <aside class="library-sidebar" aria-label="推荐和快捷入口">
+              <section class="side-panel popular-panel">
+                <h3>
+                  <span data-icon="trending"></span> 推荐阅读
+                  <span class="tiny-label">PICKS</span>
+                </h3>
+                <div id="popularList"></div>
+              </section>
+              <section class="side-panel learning-panel">
+                <span class="eyebrow">LEARNING PATH</span>
+                <h3>刚入门，从这三步开始</h3>
+                <a href="#resource=process"
+                  ><i>01</i
+                  ><span>建立过程思维<small>看清输入、输出与接口</small></span
+                  ><span data-icon="chevron-right"></span></a
+                ><a href="#resource=8d"
+                  ><i>02</i
+                  ><span>掌握问题解决<small>让改善有方法、有证据</small></span
+                  ><span data-icon="chevron-right"></span></a
+                ><a href="#resource=spc"
+                  ><i>03</i
+                  ><span>让数据说话<small>从过程稳定性开始</small></span
+                  ><span data-icon="chevron-right"></span
+                ></a>
+              </section>
+              <section class="workspace-panel">
+                <span data-icon="layout"></span>
+                <h3>学到，也用到。</h3>
+                <p>把方法带回现场，在工作台记录问题、开展审核、验证改善。</p>
+                <a href="workbench.html#overview"
+                  >打开质量工作台 <span data-icon="arrow-up-right"></span></a
+                ><small
+                  ><span class="status-dot"></span> 工作记录仅保存在本机</small
+                >
+              </section>
+              <div class="side-note">
+                <span data-icon="shield"></span>
+                <p>
+                  内容用于学习与工作参考，正式执行请以标准原文及组织受控文件为准。
+                </p>
+              </div>
+            </aside>
+          </div>
+        </section>
+        <section class="bottom-banner" id="about">
+          <div>
+            <span class="eyebrow">BUILT FOR BETTER QUALITY</span>
+            <h2>好的质量，来自每一天的积累。</h2>
+            <p>
+              一个持续整理、公开分享的质量工程学习空间。让知识有处可寻，让经验有迹可循。
+            </p>
+          </div>
+          <a href="workbench.html#overview"
+            >开始一次改善 <span data-icon="arrow-up-right"></span
+          ></a>
+        </section>
+      </div>
+    </main>
+    <footer class="footer">
+      <div class="wrap footer-top">
+        <a class="brand footer-brand" href="#home"
+          ><span class="brand-mark">Q<span></span></span
+          ><span>Q-Workbench<small>让质量工作，更有章法。</small></span></a
+        >
+        <div class="footer-links">
+          <a href="#library">全部资料</a><a href="#templates">模板下载</a
+          ><button type="button" id="helpButton">使用帮助</button
+          ><a href="workbench.html#overview">质量工作台 ↗</a>
+        </div>
+      </div>
+      <div class="wrap footer-bottom">
+        <span>© 2026 Q-Workbench · 质量工程资料库</span
+        ><span><span class="status-dot"></span> 公开学习 · 持续改善</span>
+      </div>
+    </footer>
+    <button
+      type="button"
+      class="back-top"
+      id="backTop"
+      aria-label="返回顶部"
+      hidden
+    >
+      <span data-icon="arrow-up"></span>
+    </button>
+    <dialog id="detailDialog" aria-labelledby="detailTitle">
+      <button
+        type="button"
+        id="dialogClose"
+        class="dialog-close icon-btn"
+        aria-label="关闭详情"
+      >
+        <span data-icon="x"></span>
+      </button>
+      <div id="dialogContent"></div>
+    </dialog>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <noscript
+      ><p class="noscript">
+        请启用 JavaScript 浏览资料目录。你也可以直接下载
+        <a href="templates/8d-template.md">8D 模板</a>、<a
+          href="templates/5why-template.md"
+          >5Why 模板</a
+        >
+        和 <a href="templates/csr-matrix.csv">CSR 矩阵</a>。
+      </p></noscript
+    >
+  </body>
+</html>
