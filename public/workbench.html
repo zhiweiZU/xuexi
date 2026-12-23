@@ -1,0 +1,50 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>质量工程工作台</title>
+    <link rel="stylesheet" href="styles.css?v=33" />
+  </head>
+  <body>
+    <aside>
+      <a href="#overview" class="brand"
+        ><i data-lucide="hexagon"></i> Q-Workbench</a
+      ><small>汽车制造 · 质量工程</small>
+      <nav></nav>
+      <section class="foot">
+        <b>本机工作区</b>
+        <p>仅保存在当前浏览器，请勿填写敏感信息。</p>
+        <button data-act="backup">备份与恢复</button>
+      </section>
+    </aside>
+    <div id="shell">
+      <header>
+        <b id="crumb"></b
+        ><label class="search"
+          ><i data-lucide="search"></i
+          ><input
+            type="search"
+            placeholder="搜索问题、体系、工具和资料"
+            id="query"
+            aria-label="全局搜索" />
+          <div id="results" hidden></div></label
+        ><button data-act="backup" title="备份与恢复" aria-label="备份与恢复">
+          <i data-lucide="database"></i>
+        </button>
+      </header>
+      <main></main>
+    </div>
+    <dialog></dialog>
+    <input type="file" hidden id="restore" accept=".json" />
+    <div role="status" hidden id="status"></div>
+    <script src="icons.js"></script>
+    <script src="catalog.js"></script>
+    <script src="audits.js?v=34"></script>
+    <script src="analysis.js?v=33"></script>
+    <script src="export.js?v=33"></script>
+    <script src="records.js?v=33"></script>
+    <script src="tools.js"></script>
+    <script src="app.js?v=34"></script>
+  </body>
+</html>
