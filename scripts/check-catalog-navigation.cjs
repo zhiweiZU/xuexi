@@ -45,6 +45,13 @@ async function check(browser, width, height) {
     "/api/auth/session": { user: { role: "member", displayName: "资料测试" } },
     "/api/resources": { items, completed: [], discovery },
     "/api/favorites": { ids: [] },
+    "/api/assessments": {
+      levels: {},
+      dates: {},
+      reviews: [],
+      total: 0,
+      next: null,
+    },
   };
   await p.route("**/*", (r) => {
     const u = new URL(r.request().url());
@@ -85,6 +92,42 @@ async function check(browser, width, height) {
   }
   const rows = p.locator(".resource-title");
   const original = await rows.allTextContents();
+  await p.click("#themeToggle");
+  await p.click('[data-pick="ocean"]');
+  await p.click('[data-mode-choice="auto"]');
+  await p.emulateMedia({ colorScheme: "dark" });
+  await p.waitForSelector('html[data-theme="dark"][data-palette="ocean"]');
+  await p.click("#resetTheme");
+  await p.keyboard.press("Escape");
+  assert.equal(await y(), start, "theme menu");
+  await p.click("#accountButton");
+  await p.click("#myCenter");
+  await p.waitForSelector(".rating-row");
+  assert(await p.isDisabled("#saveReview"));
+  for (const { id } of discovery.skills)
+    await p.check(
+      '#center input[name="' +
+        id +
+        '"][value="' +
+        (id === "team" ? 1 : 3) +
+        '"]',
+    );
+  assert.equal(await p.textContent("#masteryTotal"), "5");
+  assert.equal(await p.locator(".growth-radar circle").count(), 6);
+  assert.equal(
+    await p.locator(".practice-grid article b").first().textContent(),
+    "协同与管理",
+  );
+  assert(await p.isEnabled("#saveReview"));
+  assert(
+    await p
+      .locator(".study-body")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  );
+  await p.keyboard.press("Escape");
+  await p.waitForSelector("#studyDialog", { state: "hidden" });
+  await atRest();
+  assert.equal(await y(), start, "growth center");
   await p.click("#gridView");
   await atRest();
   assert.equal(await y(), start, "switch to cards");

@@ -1,3 +1,11 @@
+import {
+  assessmentSchema,
+  readAssessments,
+  validLevels,
+  saveAssessment,
+  setMastery,
+  deleteAssessments,
+} from "./assessments.js";
 import { installWorkbooks } from "./install-workbooks.js";
 import { schema, discoverySchema } from "./schema.js";
 import { discovery, profileFor } from "./discovery.js";
@@ -105,6 +113,14 @@ export async function initialize(db) {
           .first();
         if (!version)
           await db.batch(discoverySchema.map((sql) => db.prepare(sql)));
+        if (
+          !(await db
+            .prepare(
+              "SELECT value FROM app_meta WHERE key='assessment_version'",
+            )
+            .first())
+        )
+          await db.batch(assessmentSchema.map((sql) => db.prepare(sql)));
         await installWorkbooks(db);
       })
       .catch((e) => {
@@ -537,7 +553,7 @@ export async function api(request, env, ctx) {
   )
     fail(403, "请求来源验证失败，请刷新后重试。");
   if (path === "/api/health")
-    return json({ ok: true, version: "personal-library-2.5" });
+    return json({ ok: true, version: "personal-library-2.6" });
   if (path === "/api/auth/session" && method === "GET") {
     const u = await currentUser(request, db);
     return json({ user: u ? safeUser(u) : null });
@@ -731,23 +747,40 @@ export async function api(request, env, ctx) {
       completed: progress.results.map((row) => row.skill_id),
     });
   }
+  if (path === "/api/assessments") {
+    if (method === "GET") {
+      const before = Number(url.searchParams.get("before"));
+      if (!Number.isSafeInteger(before) || before < 0)
+        fail(400, "记录页码无效。");
+      return json(await readAssessments(db, user.id, before));
+    }
+    if (method === "POST") {
+      const { levels } = await body(request);
+      if (!validLevels(levels)) fail(400, "请为六项能力分别选择一个等级。");
+      await limit(db, "assessment:" + user.id, 60, 3600000);
+      await saveAssessment(db, user.id, levels, now());
+      return json(await readAssessments(db, user.id), 201);
+    }
+    if (method === "DELETE") {
+      if ((await body(request)).clearAll !== true)
+        fail(400, "请确认清空自查数据。");
+      await deleteAssessments(db, user.id);
+      return json(await readAssessments(db, user.id));
+    }
+  }
+  const review = path.match(/^\/api\/assessments\/([1-9][0-9]*)$/);
+  if (review && method === "DELETE") {
+    const key = Number(review[1]);
+    if (!Number.isSafeInteger(key)) fail(400, "记录编号无效。");
+    const result = await deleteAssessments(db, user.id, key);
+    if (!result.meta.changes) fail(404, "记录已不存在，请重新打开成长中心。");
+    return json({ ok: true });
+  }
   const skill = path.match(/^\/api\/progress\/([a-z]+)$/);
   if (skill && ["PUT", "DELETE"].includes(method)) {
     if (!discovery.skills.some((x) => x.id === skill[1]))
       fail(404, "未找到这项能力。");
-    if (method === "PUT") {
-      await db
-        .prepare(
-          "INSERT OR IGNORE INTO skill_progress(user_id,skill_id,completed_at) VALUES (?,?,?)",
-        )
-        .bind(user.id, skill[1], now())
-        .run();
-    } else {
-      await db
-        .prepare("DELETE FROM skill_progress WHERE user_id=? AND skill_id=?")
-        .bind(user.id, skill[1])
-        .run();
-    }
+    await setMastery(db, user.id, skill[1], method === "PUT", now());
     return json({ ok: true });
   }
   const fm = path.match(/^\/api\/resources\/([^/]+)\/(download|preview)$/);

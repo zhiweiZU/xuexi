@@ -566,7 +566,7 @@
 
   function updateStudyCount() {
     $("#growthLink").textContent =
-      "能力自查 · " + completed.size + "/" + choices("skills").length;
+      "案例练习 " + completed.size + "/" + choices("skills").length;
   }
   function showGrowth(id) {
     const steps = choices("skills");
@@ -605,7 +605,7 @@
      ${showResources("配套资料", primary)}${showResources("辅助参考", extra)}
      ${material.length ? "" : "<p>此项暂无配套资料，可先按案例练习。</p>"}
      <div class="path-actions"><button class="primary-btn" type="button" data-complete="${current.id}" aria-pressed="${completed.has(current.id)}">${icon("check-circle")} ${completed.has(current.id) ? "已掌握 · 撤销" : "我能独立完成"}</button>${next ? `<a class="text-link" href="#growth?skill=${next.id}">下一项 · ${esc(next.label)} ${icon("arrow-right")}</a>` : `<a class="text-link" href="#library">回到资料库 ${icon("arrow-right")}</a>`}</div>
-     <small>已掌握的项目和标记时间随账号保存在服务器，撤销后删除对应记录。</small>
+     <small>掌握标记随账号保存在服务器。撤销会清除这项的当前等级，已保存的历史自评仍保留。 <a href="#center" class="text-link">查看我的成长</a></small>
     </article></div>`;
     const hash = "#growth?skill=" + current.id;
     if (location.hash !== hash) history.replaceState(history.state, "", hash);
@@ -620,6 +620,7 @@
         method: wasCompleted ? "DELETE" : "PUT",
       });
       if (session !== generation) return;
+      center.mark(id, !wasCompleted);
       if (wasCompleted) completed.delete(id);
       else completed.add(id);
       if (study.open) updateStudyCount();
@@ -968,7 +969,7 @@
     clearTimeout(searchTimer);
     const layer = hash.startsWith("#resource=")
       ? "detail"
-      : /^#(matrix|growth)(?:[?]|$)/.test(hash)
+      : /^#(matrix|growth|center)(?:[?]|$)/.test(hash)
         ? "study"
         : null;
     if (!window.LibraryAccount?.user && !["#home", "#about"].includes(hash)) {
@@ -1039,22 +1040,45 @@
   $("#dialogClose").onclick = () => dismiss(dialog);
   $("#closeStudy").onclick = () => dismiss(study);
 
-  function displayStudy(raw, matrix) {
+  const center = window.createGrowthCenter({
+    root: $("#center"),
+    esc,
+    icon,
+    context: () => ({ steps: choices("skills"), items }),
+    onLevels: (levels) => {
+      completed.clear();
+      for (const { id } of choices("skills"))
+        if (levels[id] >= 3) completed.add(id);
+      updateStudyCount();
+    },
+  });
+  study.addEventListener("close", () => {
+    if (!study.open) center.close();
+  });
+  function displayStudy(raw) {
     const params = new URLSearchParams(raw.split("?")[1]);
-    const section = matrix ? $("#matrix") : $("#growth");
+    const section = raw.startsWith("#center")
+      ? $("#center")
+      : raw.startsWith("#matrix")
+        ? $("#matrix")
+        : $("#growth");
+    const matrix = section === $("#matrix");
     const switching = !study.open || section.hidden;
+    if (!switching && section.id === "center" && section.childElementCount)
+      return;
     const formerTab = study.querySelector(":focus");
     const sameTabRow = formerTab?.closest(".matrix-tabs, .path-steps nav");
     const rolePicker = formerTab?.id === "studyRole";
     $("#matrix").hidden = !matrix;
-    $("#growth").hidden = matrix;
+    $("#growth").hidden = section !== $("#growth");
+    $("#center").hidden = section !== $("#center");
     $("#matrixLink").href = $(".matrix-link").getAttribute("href");
     updateStudyCount();
     for (const a of study.querySelectorAll(".study-head a"))
-      if (matrix === (a.id === "matrixLink"))
-        a.setAttribute("aria-current", "page");
+      if (a.id === section.id + "Link") a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
-    if (matrix) showMatrix(params);
+    if (section === $("#center")) center.open();
+    else if (matrix) showMatrix(params);
     else showGrowth(params.get("skill"));
     if (!study.open) {
       study.dataset.parent = history.state?.parent || "";
@@ -1081,7 +1105,7 @@
       openResource(h.slice(10));
       return;
     }
-    const inStudy = /^#(growth|matrix)(?:[?]|$)/.test(h);
+    const inStudy = /^#(growth|matrix|center)(?:[?]|$)/.test(h);
     // Preserve the actual DOM, focus, and both scroll positions on dismissal.
     for (const panel of [dialog, study]) {
       if (!panel.open || (panel === study && inStudy)) continue;
@@ -1090,7 +1114,7 @@
         return;
     }
     if (inStudy) {
-      if (discovery) displayStudy(raw, h.startsWith("#matrix"));
+      if (discovery) displayStudy(raw);
       else if (!window.LibraryAccount?.user && !initial)
         window.LibraryAccount?.open();
       return;
@@ -1134,7 +1158,7 @@
   }
   function showHelp() {
     showDialog(
-      '<div class="info-content"><div class="detail-category">PERSONAL LIBRARY / GUIDE</div><h2 id="detailTitle">欢迎来到我的资料库</h2><h3>登录后浏览</h3><p>注册账号后可浏览已发布的资料、阅读说明、预览支持的附件并下载。用户名用于登录，昵称用于展示。忘记密码时可联系站长协助重置。</p><h3>找到你需要的内容</h3><p>首页可选工作场景，或搜索“客诉”“漏检”“量具不准”。选择岗位就能筛选资料，点击岗位指南可查看核心能力、常用工具和六个岗位的学习重点。资料库可按岗位、能力、工具、分类和主题组合筛选，支持多种排序和两种视图。按 / 可聚焦搜索框。</p><h3>岗位成长</h3><p>在“质检员 → 质量工程师”中选择一项练习，对照交付成果自查。进度随账号保存，点击已掌握可以撤销。</p><h3>收藏与下载</h3><p>点击书签即可收藏，收藏随账号保存。XLSX 可切换工作表预览，PDF、图片、文本和 CSV 也可在线查看。其他 Office 文件和 ZIP 请下载后打开。</p><h3>个人设置</h3><p>点击右上角昵称可修改显示名称和密码、查看收藏或退出登录。</p></div>',
+      '<div class="info-content"><div class="detail-category">PERSONAL LIBRARY / GUIDE</div><h2 id="detailTitle">欢迎来到我的资料库</h2><h3>登录后浏览</h3><p>注册账号后可浏览已发布的资料、阅读说明、预览支持的附件并下载。用户名用于登录，昵称用于展示。忘记密码时可联系站长协助重置。</p><h3>找到你需要的内容</h3><p>首页可选工作场景，或搜索“客诉”“漏检”“量具不准”。选择岗位就能筛选资料，点击岗位指南可查看核心能力、常用工具和六个岗位的学习重点。资料库可按岗位、能力、工具、分类和主题组合筛选，支持多种排序和两种视图。按 / 可聚焦搜索框。</p><h3>成长中心</h3><p>在“我的成长”中评估六项能力，保存后可查看历史、导出和清空记录。用右上角的调色盘切换配色、明暗及卡片风格。</p><p>在“质检员 → 质量工程师”中选择一项练习，对照交付成果自查。进度随账号保存，点击已掌握可以撤销。</p><h3>收藏与下载</h3><p>点击书签即可收藏，收藏随账号保存。XLSX 可切换工作表预览，PDF、图片、文本和 CSV 也可在线查看。其他 Office 文件和 ZIP 请下载后打开。</p><h3>个人设置</h3><p>点击右上角昵称可修改显示名称和密码、查看收藏或退出登录。</p></div>',
     );
   }
   document.addEventListener("click", async (e) => {
@@ -1301,23 +1325,6 @@
     persist("qw-catalog-view", "list");
     render();
   };
-  function syncTheme() {
-    const dark = document.documentElement.dataset.theme === "dark";
-    $("#themeToggle").innerHTML = icon(dark ? "sun" : "moon");
-    $("#themeToggle").setAttribute(
-      "aria-label",
-      dark ? "切换为浅色主题" : "切换为深色主题",
-    );
-  }
-  $("#themeToggle").onclick = () => {
-    const theme =
-      document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = theme;
-    try {
-      localStorage.setItem("q-theme", theme);
-    } catch {}
-    syncTheme();
-  };
   $("#menuToggle").onclick = () => {
     const open = $("#mobileNav").hidden;
     $("#mobileNav").hidden = !open;
@@ -1354,7 +1361,7 @@
   $("#helpButton").onclick = showHelp;
   $("#updateNotice").onclick = () => {
     showDialog(
-      '<div class="info-content"><div class="detail-category">WHAT’S NEW</div><h2 id="detailTitle">我的质量工程资料库</h2><p>新增 22 份 Excel 模板，每份均附填写示例、空白表单和使用说明。</p><ul><li>在“模板下载”中按岗位、能力或工具查找表单，在线预览可切换工作表。下载后可使用公式和图表。</li><li>岗位成长提供六项能力练习和工具选用说明，进度随账号保存。</li><li>支持最新发布与下载量排序。</li><li>资料详情包含版本、附件信息与预览。</li><li>独立管理端负责上传、发布和用户管理。</li></ul></div>',
+      '<div class="info-content"><div class="detail-category">WHAT’S NEW</div><h2 id="detailTitle">我的质量工程资料库</h2><p>新增 22 份 Excel 模板，每份均附填写示例、空白表单和使用说明。</p><ul><li>在“模板下载”中按岗位、能力或工具查找表单，在线预览可切换工作表。下载后可使用公式和图表。</li><li>成长中心支持六项能力自评、成长记录与配套练习。</li><li>支持最新发布与下载量排序。</li><li>资料详情包含版本、附件信息与预览。</li><li>独立管理端负责上传、发布和用户管理。</li></ul></div>',
     );
   };
   function onScroll() {
@@ -1402,6 +1409,7 @@
   let generation = 0;
   window.loadLibrary = async () => {
     const current = ++generation;
+    center.reset();
     try {
       const [data, favorites] = await Promise.all([
         window.LibraryAccount.request("/api/resources"),
@@ -1427,6 +1435,7 @@
   };
   window.lockLibrary = () => {
     generation++;
+    center.reset();
     clearTimeout(searchTimer);
     discovery = null;
     completed.clear();
@@ -1455,19 +1464,19 @@
     $("#libraryGrid").replaceChildren();
     $("#popularList").replaceChildren();
     $("#dialogContent").replaceChildren();
+    $("#growthLink").textContent = "案例练习";
     $(".save-dot").hidden = true;
   };
   document.addEventListener("accountchange", (e) => {
     if (!e.detail) $("#loadingCatalog").hidden = true;
     if (
       !e.detail &&
-      /^#(resource=|library|growth|matrix|methods|templates|category=)/.test(
+      /^#(resource=|library|growth|matrix|center|methods|templates|category=)/.test(
         location.hash,
       )
     )
       revealLibrary();
   });
   hydrate();
-  syncTheme();
   onScroll();
 })();

@@ -173,7 +173,7 @@
         esc(account.user.username) +
         " · " +
         (account.user.role === "admin" ? "站点管理员" : "注册会员") +
-        '</p></div><div class="account-actions"><button type="button" id="myFavorites">我的收藏</button><button type="button" id="editProfile">修改昵称</button><button type="button" id="changePassword">修改密码</button>' +
+        '</p></div><div class="account-actions"><button type="button" id="myCenter">成长中心</button><button type="button" id="myFavorites">我的收藏</button><button type="button" id="editProfile">修改昵称</button><button type="button" id="changePassword">修改密码</button>' +
         (account.user.role === "admin"
           ? '<a href="/admin.html">进入资料管理后台 ↗</a>'
           : "") +
@@ -183,6 +183,11 @@
           : "") +
         "</div>",
     );
+    $("#myCenter").onclick = () => {
+      dialog.close();
+      if ($("#centerLink")) $("#centerLink").click();
+      else location.href = "/#center";
+    };
     $("#myFavorites").onclick = () => {
       dialog.close();
       $("#savedNav")?.click();
@@ -225,7 +230,7 @@
     if ($("#closeAccount"))
       $("#closeAccount").onclick = () => {
         show(
-          '<h2 id="accountTitle">注销我的账号</h2><p class="auth-note">注销后，账号及收藏将永久删除。请输入当前密码确认。</p><form class="account-form"><label>当前密码<input name="password" type="password" required maxlength="128" autocomplete="current-password"></label>' +
+          '<h2 id="accountTitle">注销我的账号</h2><p class="auth-note">注销后，账号、收藏、自查进度和历史自评将永久删除。请输入当前密码确认。</p><form class="account-form"><label>当前密码<input name="password" type="password" required maxlength="128" autocomplete="current-password"></label>' +
             errorHTML +
             '<button type="submit" class="primary-btn">确认注销账号</button></form>',
         );

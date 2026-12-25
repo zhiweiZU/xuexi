@@ -18,17 +18,15 @@
     <link rel="stylesheet" href="catalog-site.css?v=library-2.2" />
     <link rel="preload" as="image" href="assets/architecture.jpg" />
     <title>质量工程资料库 · Q-Workbench</title>
-    <script>
-      try {
-        document.documentElement.dataset.theme =
-          localStorage.getItem("q-theme") === "dark" ? "dark" : "light";
-      } catch (e) {}
-    </script>
-    <script src="catalog-site.js?v=covers-1" defer></script>
+    <script src="theme.js?v=2.6"></script>
+    <script src="growth-center.js?v=2.6" defer></script>
+    <script src="catalog-site.js?v=2.6" defer></script>
     <link rel="stylesheet" href="library-v2.css?v=library-2.2" />
     <link rel="stylesheet" href="discovery.css?v=stable-1" />
     <link rel="stylesheet" href="resource-cards.css?v=covers-1" />
-    <script src="account.js?v=library-2.2" defer></script>
+    <link rel="stylesheet" href="theme.css?v=2.6" />
+    <link rel="stylesheet" href="growth-center.css?v=2.6" />
+    <script src="account.js?v=2.6" defer></script>
   </head>
   <body>
     <a href="#library" class="skip-link">跳转到资料库</a>
@@ -41,7 +39,7 @@
         <nav class="desktop-nav" aria-label="主导航">
           <a href="#home" class="nav-link active" data-nav="home">首页</a>
           <a href="#library" class="nav-link" data-nav="library">资料库</a>
-          <a href="#growth" class="nav-link" data-nav="growth">岗位成长</a>
+          <a href="#center" class="nav-link" data-nav="center">成长中心</a>
           <a href="#methods" class="nav-link" data-nav="methods">方法卡</a>
           <a href="#templates" class="nav-link" data-nav="templates"
             >模板下载</a
@@ -63,11 +61,56 @@
             type="button"
             class="icon-btn"
             id="themeToggle"
-            aria-label="切换为深色主题"
-            title="切换主题"
+            aria-label="主题风格"
+            aria-controls="themePanel"
+            aria-expanded="false"
+            title="主题风格"
           >
-            <span data-icon="moon"></span>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M12 3a9 9 0 0 0 0 18h1a2 2 0 0 0 1.7-3.1c-.9-1.5.1-3.4 1.9-3.4H18c2.2 0 3.5-1.5 3-4C20.3 6 16.6 3 12 3Z"
+              />
+              <path
+                stroke-width="3"
+                d="M7 13h.01M9 8.5H9M14 7.5h.01M17.5 10.5h.01"
+              />
+            </svg>
           </button>
+          <section id="themePanel" aria-label="主题风格" hidden>
+            <div class="theme-title">
+              <strong>主题风格</strong
+              ><button type="button" id="resetTheme">恢复默认</button>
+            </div>
+            <div class="theme-picks" role="group" aria-label="主题色">
+              <button data-pick="pine" type="button">松林绿</button>
+              <button data-pick="ocean" type="button">海湾蓝</button>
+              <button data-pick="iris" type="button">鸢尾紫</button>
+              <button data-pick="sand" type="button">暖砂橙</button>
+            </div>
+            <h3>明暗模式</h3>
+            <div class="theme-switch" role="group" aria-label="明暗模式">
+              <button type="button" data-mode-choice="light">浅色</button
+              ><button type="button" data-mode-choice="dark">深色</button
+              ><button type="button" data-mode-choice="auto">跟随系统</button>
+            </div>
+            <h3>资料卡片</h3>
+            <div class="theme-switch" role="group" aria-label="资料卡片配色">
+              <button type="button" data-cover-choice="category">
+                按类别配色</button
+              ><button type="button" data-cover-choice="unified">
+                跟随主题色
+              </button>
+            </div>
+            <small id="themeNote" role="status">偏好仅保存在当前浏览器</small>
+          </section>
           <button type="button" class="workbench-link" id="accountButton">
             登录 / 注册
           </button>
@@ -85,7 +128,7 @@
       </div>
       <nav id="mobileNav" class="mobile-nav" aria-label="手机导航" hidden>
         <a href="#home">首页</a><a href="#library">资料库</a
-        ><a href="#growth">岗位成长</a><a href="#methods">方法卡</a
+        ><a href="#center">成长中心</a><a href="#methods">方法卡</a
         ><a href="#templates">模板下载</a><a href="#about">关于本站</a
         ><button type="button" data-account>我的账号</button>
       </nav>
@@ -426,11 +469,12 @@
     >
       <span data-icon="arrow-up"></span>
     </button>
-    <dialog id="studyDialog" aria-label="岗位成长与能力指南">
+    <dialog id="studyDialog" aria-label="成长中心与岗位指南">
       <div class="study-head">
         <nav aria-label="选择学习内容">
-          <a href="#matrix" id="matrixLink">岗位能力矩阵</a>
-          <a href="#growth" id="growthLink">能力自查</a>
+          <a href="#center" id="centerLink">我的成长</a>
+          <a href="#growth" id="growthLink">案例练习</a>
+          <a href="#matrix" id="matrixLink">岗位矩阵</a>
         </nav>
         <button
           type="button"
@@ -442,9 +486,18 @@
         </button>
       </div>
       <div class="study-body">
+        <section id="center" aria-label="我的成长" hidden></section>
         <section id="matrix" aria-labelledby="matrixTitle" hidden></section>
         <section id="growth" aria-labelledby="growthTitle" hidden></section>
       </div>
+    </dialog>
+    <dialog id="reviewConfirm" aria-labelledby="reviewConfirmTitle">
+      <h2 id="reviewConfirmTitle">确认删除</h2>
+      <p></p>
+      <form method="dialog">
+        <button value="cancel" autofocus>取消</button
+        ><button value="delete">确认删除</button>
+      </form>
     </dialog>
     <dialog id="detailDialog" aria-labelledby="detailTitle">
       <button
