@@ -5,12 +5,25 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/*"],
   },
   "routes": [
     {
       "pattern": "zwqework.kz.ci/*",
-      "zone_name": "zwqework.kz.ci"
-    }
-  ]
+      "zone_name": "zwqework.kz.ci",
+    },
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "xuexi-library",
+    },
+  ],
+  "vars": {
+    "ADMIN_SETUP_HASH": "977175e46af8d3ac6a830b84c1707dfc49c78675fdf6d0645459b2d51ad8c53e",
+  },
+  "triggers": {
+    "crons": ["17 3 * * *"],
+  },
 }

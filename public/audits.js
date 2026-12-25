@@ -93,7 +93,7 @@ function auditSummary(a) {
 }
 function audits() {
   return (
-    `<div class="bar"><a href="templates/process-audit-checklist.md" download>${icon("download")} 下载空白清单</a></div>` +
+    `<div class="bar"><a href="/api/resources/template-audit/download" download>${icon("download")} 下载空白清单</a></div>` +
     (data.audits
       .map(
         (a, i) => `<section class="audit">

@@ -81,7 +81,7 @@ ${dashboard()}
 ${titleBar("常用工具")}<div class="metrics shortcuts">${methods.map((m, i) => btn("tool:" + i, m + icon("arrow-up-right"))).join("")}</div>`;
 }
 function closure() {
-  return `<div class="bar">${btn("backup", "备份与恢复")}${btn("filteredExcel",icon('download')+"导出筛选 Excel")}${btn("csv", "导出筛选 CSV")}<a download href="templates/8d-template.md">下载 8D 模板</a></div><div class="bar tabs">${Object.keys(
+  return `<div class="bar">${btn("backup", "备份与恢复")}${btn("filteredExcel",icon('download')+"导出筛选 Excel")}${btn("csv", "导出筛选 CSV")}<a download href="/api/resources/template-8d/download">下载 8D 模板</a></div><div class="bar tabs">${Object.keys(
     filters,
   )
     .map((k) =>
@@ -113,7 +113,7 @@ function catalog() {
 }
 const fileLink = (x) =>
   x.kind === "模板" && x.file
-    ? `<a download href="templates/${x.file}">${icon("download")} 下载 ${x.file.split(".").pop().toUpperCase()}</a>`
+    ? `<a download href="/api/resources/${{"8d-template.md":"template-8d","5why-template.md":"template-5why","process-audit-checklist.md":"template-audit","pfmea-control-plan-link.md":"template-pfmea","csr-matrix.csv":"csr"}[x.file]}/download">${icon("download")} 下载 ${x.file.split(".").pop().toUpperCase()}</a>`
     : "";
 function visibleCases() {
   return subset(filter).filter((x) => matches(x, $("#local").value));

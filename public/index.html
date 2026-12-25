@@ -15,7 +15,7 @@
     />
     <link rel="canonical" href="https://zwqework.kz.ci/" />
     <link rel="icon" href="assets/q-mark.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="catalog-site.css?v=20261223b" />
+    <link rel="stylesheet" href="catalog-site.css?v=library-2.1" />
     <link rel="preload" as="image" href="assets/architecture.jpg" />
     <title>质量工程资料库 · Q-Workbench</title>
     <script>
@@ -24,8 +24,9 @@
           localStorage.getItem("q-theme") === "dark" ? "dark" : "light";
       } catch (e) {}
     </script>
-    <script src="catalog-data.js?v=20261223b" defer></script>
-    <script src="catalog-site.js?v=20261223b" defer></script>
+    <script src="catalog-site.js?v=library-2.1" defer></script>
+    <link rel="stylesheet" href="library-v2.css?v=library-2.1" />
+    <script src="account.js?v=library-2.1" defer></script>
   </head>
   <body>
     <a href="#library" class="skip-link">跳转到资料库</a>
@@ -64,9 +65,9 @@
           >
             <span data-icon="moon"></span>
           </button>
-          <a href="workbench.html#overview" class="workbench-link"
-            >进入工作台 <span data-icon="arrow-up-right"></span
-          ></a>
+          <button type="button" class="workbench-link" id="accountButton">
+            登录 / 注册
+          </button>
           <button
             type="button"
             class="icon-btn menu-toggle"
@@ -83,7 +84,7 @@
         <a href="#home">首页</a><a href="#library">资料库</a
         ><a href="#methods">方法卡</a><a href="#templates">模板下载</a
         ><a href="#about">关于本站</a
-        ><a href="workbench.html#overview">进入工作台 ↗</a>
+        ><button type="button" data-account>我的账号</button>
       </nav>
     </header>
     <main id="home">
@@ -124,7 +125,7 @@
             ><button type="button" data-query="5Why">5Why</button>
           </div>
           <div class="hero-foot">
-            <span><span data-icon="check-circle"></span> 公开学习</span><i></i
+            <span><span data-icon="check-circle"></span> 会员阅读</span><i></i
             ><span>原创模板</span><i></i><span>持续整理</span>
           </div>
         </div>
@@ -159,12 +160,28 @@
           <span class="announcement-label"
             ><span data-icon="megaphone"></span> 站点公告</span
           >
-          <p>资料库焕新上线。好方法值得被整理，更值得被用起来。</p>
+          <p>会员资料库已上线，登录后即可浏览、预览和下载资料。</p>
           <button type="button" id="updateNotice">
             查看更新 <span data-icon="chevron-right"></span>
           </button>
         </div>
         <section
+          id="libraryGate"
+          class="library-gate"
+          aria-labelledby="gateTitle"
+        >
+          <span data-icon="library"></span>
+          <span class="eyebrow">YOUR PERSONAL QUALITY LIBRARY</span>
+          <h2 id="gateTitle">好资料，留给认真做质量的你。</h2>
+          <p>
+            登录后浏览工作笔记、实用方法与原创模板，在线预览、收藏或下载。首次访问可免费注册。
+          </p>
+          <button type="button" class="primary-btn" data-account>
+            登录 / 注册，进入资料库 <span data-icon="arrow-right"></span>
+          </button>
+        </section>
+        <section
+          hidden
           class="featured-section"
           id="featured"
           aria-labelledby="featuredTitle"
@@ -182,6 +199,7 @@
           <div id="featuredGrid" class="featured-grid"></div>
         </section>
         <section
+          hidden
           class="library-section"
           id="library"
           aria-labelledby="libraryTitle"
@@ -228,6 +246,8 @@
                     ><span class="sr-only">排列顺序</span
                     ><select id="sortSelect">
                       <option value="recommended">推荐排序</option>
+                      <option value="latest">最新发布</option>
+                      <option value="downloads">下载最多</option>
                       <option value="name">名称排序</option>
                       <option value="type">分类排序</option>
                     </select></label
@@ -292,14 +312,14 @@
                 ></a>
               </section>
               <section class="workspace-panel">
-                <span data-icon="layout"></span>
-                <h3>学到，也用到。</h3>
-                <p>把方法带回现场，在工作台记录问题、开展审核、验证改善。</p>
-                <a href="workbench.html#overview"
-                  >打开质量工作台 <span data-icon="arrow-up-right"></span></a
-                ><small
-                  ><span class="status-dot"></span> 工作记录仅保存在本机</small
-                >
+                <span data-icon="book"></span>
+                <h3>把经验，分享给你。</h3>
+                <p>
+                  这里记录我在质量工作中整理的方法、学习笔记和原创模板，希望能为你的工作提供一点帮助。
+                </p>
+                <a href="#templates"
+                  >发现实用模板 <span data-icon="arrow-right"></span></a
+                ><small>个人整理 · 持续更新</small>
               </section>
               <div class="side-note">
                 <span data-icon="shield"></span>
@@ -315,11 +335,11 @@
             <span class="eyebrow">BUILT FOR BETTER QUALITY</span>
             <h2>好的质量，来自每一天的积累。</h2>
             <p>
-              一个持续整理、公开分享的质量工程学习空间。让知识有处可寻，让经验有迹可循。
+              一个由我持续整理的质量工程资料库。分享实用模板、工作笔记与方法，让每一份经验再次发挥价值。
             </p>
           </div>
-          <a href="workbench.html#overview"
-            >开始一次改善 <span data-icon="arrow-up-right"></span
+          <a href="#templates"
+            >浏览模板资料 <span data-icon="arrow-right"></span
           ></a>
         </section>
       </div>
@@ -333,12 +353,12 @@
         <div class="footer-links">
           <a href="#library">全部资料</a><a href="#templates">模板下载</a
           ><button type="button" id="helpButton">使用帮助</button
-          ><a href="workbench.html#overview">质量工作台 ↗</a>
+          ><button data-account type="button">我的账号</button>
         </div>
       </div>
       <div class="wrap footer-bottom">
         <span>© 2026 Q-Workbench · 质量工程资料库</span
-        ><span><span class="status-dot"></span> 公开学习 · 持续改善</span>
+        ><span><span class="status-dot"></span> 个人资料库 · 持续更新</span>
       </div>
     </footer>
     <button
@@ -364,12 +384,7 @@
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <noscript
       ><p class="noscript">
-        请启用 JavaScript 浏览资料目录。你也可以直接下载
-        <a href="templates/8d-template.md">8D 模板</a>、<a
-          href="templates/5why-template.md"
-          >5Why 模板</a
-        >
-        和 <a href="templates/csr-matrix.csv">CSR 矩阵</a>。
+        请启用 JavaScript，并登录后浏览或下载资料。
       </p></noscript
     >
   </body>

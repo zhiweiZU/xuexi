@@ -1,6 +1,6 @@
 "use strict";
 (() => {
-  const items = window.CATALOG_ITEMS;
+  let items = [];
   const $ = (s) => document.querySelector(s);
   const esc = (v) =>
     String(v).replace(
@@ -77,12 +77,7 @@
       return false;
     }
   }
-  const stored = load("qw-catalog-saved-v1", []);
-  const saved = new Set(
-    Array.isArray(stored)
-      ? stored.filter((id) => items.some((x) => x.id === id))
-      : [],
-  );
+  const saved = new Set();
   const state = {
     q: "",
     kind: "全部",
@@ -92,7 +87,15 @@
     sort: "recommended",
     view: load("qw-catalog-view", "grid") === "list" ? "list" : "grid",
   };
-  const kinds = ["全部", "体系条款", "质量工具", "方法卡", "现场审核", "模板"];
+  const kinds = [
+    "全部",
+    "体系条款",
+    "质量工具",
+    "方法卡",
+    "现场审核",
+    "模板",
+    "其他资料",
+  ];
   const topics = [
     "全部",
     "问题闭环",
@@ -101,7 +104,7 @@
     "核心工具",
     "体系实践",
   ];
-  const pageSize = 9;
+  const pageSize = 8;
   const dialog = $("#detailDialog");
   let toastTimer,
     searchTimer,
@@ -124,7 +127,9 @@
         '<g fill="none" stroke="currentColor" stroke-width="1"><rect x="36" y="18" width="34" height="29" rx="4"/><rect x="79" y="18" width="34" height="29" rx="4"/><rect x="122" y="18" width="34" height="29" rx="4"/><rect x="36" y="56" width="34" height="29" rx="4"/><rect x="79" y="56" width="34" height="29" rx="4"/><rect x="122" y="56" width="34" height="29" rx="4"/><rect x="36" y="94" width="34" height="29" rx="4"/><rect x="79" y="94" width="34" height="29" rx="4"/><rect x="122" y="94" width="34" height="29" rx="4"/></g><rect x="79" y="56" width="34" height="29" rx="4" fill="currentColor" opacity=".25"/><path d="m89 71 5 5 10-12" fill="none" stroke="currentColor" stroke-width="2"/>',
     };
     return (
-      '<svg viewBox="0 0 185 145" aria-hidden="true">' + drawings[id] + "</svg>"
+      '<svg viewBox="0 0 185 145" aria-hidden="true">' +
+      (drawings[id] || drawings["8d"]) +
+      "</svg>"
     );
   }
   function feature(x, i) {
@@ -132,13 +137,15 @@
       '<a class="feature-card" href="#resource=' +
       x.id +
       '"><div class="feature-cover cover-' +
-      x.id +
+      (["8d", "spc", "iatf", "pfmea"].includes(x.id)
+        ? x.id
+        : ["8d", "spc", "iatf", "pfmea"][i % 4]) +
       '"><span class="cover-number">ESSENTIAL / 0' +
       (i + 1) +
       '</span><div class="cover-code">' +
       esc(x.code) +
       "<small>" +
-      x.english +
+      esc(x.english) +
       '</small></div><div class="cover-illustration">' +
       coverDrawing(x.id) +
       '</div></div><div class="feature-body"><div class="feature-eyebrow"><span></span>' +
@@ -150,8 +157,12 @@
       '</p><div class="feature-bottom"><span>' +
       icon("book") +
       " " +
-      x.steps.length +
-      " 步速览</span><span>开始阅读 " +
+      (x.file
+        ? esc(x.format) + " 附件"
+        : x.steps.length
+          ? x.steps.length + " 步速览"
+          : "文字资料") +
+      "</span><span>开始阅读 " +
       icon("arrow-right") +
       "</span></div></div></a>"
     );
@@ -179,7 +190,7 @@
       '<div class="art-code">' +
       esc(x.code) +
       "<small>" +
-      x.english +
+      esc(x.english) +
       '</small></div></div><div class="resource-body"><a href="#resource=' +
       x.id +
       '" class="resource-title">' +
@@ -191,7 +202,11 @@
       '</div><div class="resource-meta"><span>' +
       icon(x.kind === "模板" ? "download" : "book") +
       " " +
-      (x.kind === "模板" ? x.format + " 模板" : x.steps.length + " 步速览") +
+      (x.file
+        ? esc(x.format) + " · v" + esc(x.version)
+        : x.steps.length
+          ? x.steps.length + " 步速览"
+          : "文字资料") +
       '</span><span class="read-link">' +
       (x.kind === "模板" ? "查看模板" : "阅读指南") +
       " " +
@@ -230,6 +245,10 @@
           a.kind.localeCompare(b.kind, "zh-CN") ||
           a.title.localeCompare(b.title, "zh-CN"),
       );
+    if (state.sort === "latest")
+      list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    if (state.sort === "downloads")
+      list.sort((a, b) => b.downloads - a.downloads);
     return list;
   }
   function render() {
@@ -340,6 +359,9 @@
       b.classList.toggle("saved", active);
       b.setAttribute("aria-pressed", active);
       const x = items.find((x) => x.id === b.dataset.save);
+      if (!x) return;
+      if (b.closest("#detailDialog"))
+        b.lastChild.textContent = active ? " 已收藏" : " 收藏";
       b.setAttribute(
         "aria-label",
         (active ? "取消收藏：" : "收藏：") + x.title,
@@ -377,7 +399,10 @@
   }
   function scrollLibrary() {
     requestAnimationFrame(() =>
-      $("#library").scrollIntoView({
+      (window.LibraryAccount?.user
+        ? $("#library")
+        : $("#libraryGate")
+      ).scrollIntoView({
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
           ? "instant"
           : "smooth",
@@ -397,17 +422,19 @@
     render();
     writeState();
   }
-  function toggleSave(id) {
-    saved.has(id) ? saved.delete(id) : saved.add(id);
-    const ok = persist("qw-catalog-saved-v1", [...saved]);
-    render();
-    toast(
-      ok
-        ? saved.has(id)
-          ? "已加入我的收藏"
-          : "已取消收藏"
-        : "本次收藏已更新；浏览器限制存储，刷新后可能丢失",
-    );
+  async function toggleSave(id) {
+    const active = saved.has(id);
+    try {
+      await window.LibraryAccount.request(
+        "/api/favorites/" + encodeURIComponent(id),
+        { method: active ? "DELETE" : "PUT" },
+      );
+      active ? saved.delete(id) : saved.add(id);
+      render();
+      toast(active ? "已取消收藏" : "已加入我的收藏，已同步到账号");
+    } catch (e) {
+      toast(e.message);
+    }
   }
   function showDialog(html) {
     returnFocus = document.activeElement;
@@ -418,78 +445,116 @@
     dialog.scrollTop = 0;
   }
   function openResource(id) {
+    if (!window.LibraryAccount?.user) {
+      window.LibraryAccount?.open();
+      return;
+    }
     const x = items.find((x) => x.id === id);
     if (!x) {
-      toast("没有找到这份资料");
+      toast("资料不存在或暂未发布");
       history.replaceState(null, "", lastRoute);
       return;
     }
     closeRoute = lastRoute;
+    const steps = x.steps
+      .map(
+        ([title, text], i) =>
+          "<li><span>" +
+          String(i + 1).padStart(2, "0") +
+          "</span><div><h4>" +
+          esc(title) +
+          "</h4><p>" +
+          esc(text) +
+          "</p></div></li>",
+      )
+      .join("");
+    const size = x.fileSize
+      ? x.fileSize > 1048576
+        ? (x.fileSize / 1048576).toFixed(1) + " MB"
+        : Math.ceil(x.fileSize / 1024) + " KB"
+      : "";
+    const attachment = x.file
+      ? '<div class="attachment-info">' +
+        icon("file") +
+        "<div><b>" +
+        esc(x.fileName || "资料附件") +
+        "</b><small>" +
+        esc(x.format || "") +
+        " · " +
+        size +
+        " · 版本 " +
+        esc(x.version || "1.0") +
+        "</small></div></div>"
+      : "";
     showDialog(
       '<div class="detail-header"><div class="detail-category">' +
         esc(x.kind) +
         " / " +
-        x.english +
+        esc(x.english) +
         '</div><h2 id="detailTitle">' +
         esc(x.title) +
         "</h2><p>" +
         esc(x.text) +
         '</p><div class="detail-meta">' +
         x.tags.map((t) => '<span class="tag">' + esc(t) + "</span>").join("") +
-        '</div></div><div class="detail-main"><h3>' +
-        (x.kind === "模板" ? "模板使用说明" : "现场应用步骤") +
-        '</h3><ol class="detail-steps">' +
-        x.steps
-          .map(
-            ([title, text], i) =>
-              "<li><span>" +
-              String(i + 1).padStart(2, "0") +
-              "</span><div><h4>" +
-              esc(title) +
-              "</h4><p>" +
-              esc(text) +
-              "</p></div></li>",
-          )
-          .join("") +
-        '</ol><div class="detail-tip">' +
-        esc(x.tip) +
-        '</div><div class="detail-actions">' +
+        '</div></div><div class="detail-main">' +
+        (x.content
+          ? '<div class="resource-content">' +
+            esc(x.content).replace(/\n/g, "<br>") +
+            "</div>"
+          : "") +
+        (steps
+          ? '<h3>阅读与使用指南</h3><ol class="detail-steps">' + steps + "</ol>"
+          : "") +
+        (x.tip ? '<div class="detail-tip">' + esc(x.tip) + "</div>" : "") +
+        attachment +
+        (x.preview
+          ? '<details class="file-preview"><summary>在线预览附件</summary><a class="preview-tab" target="_blank" rel="noopener" href="' +
+            x.preview +
+            '">新窗口打开 ↗</a><iframe title="资料附件预览" ' +
+            (x.mime === "application/pdf" ? "" : "sandbox") +
+            "></iframe></details>"
+          : "") +
+        '<div class="detail-actions">' +
         (x.file
           ? '<a class="primary-btn" href="' +
             x.file +
             '" download>' +
             icon("download") +
-            " 下载" +
-            (x.kind === "模板" ? "空白" : "配套") +
-            "模板 · " +
-            x.format +
+            " 下载资料 · " +
+            esc(x.format || "附件") +
             "</a>"
-          : '<a class="primary-btn" href="' +
-            x.workspace +
-            '">前往工作台实践 ' +
-            icon("arrow-up-right") +
-            "</a>") +
-        '<button type="button" class="secondary-btn ' +
-        (saved.has(x.id) ? "saved" : "") +
-        '" data-save="' +
+          : "") +
+        '<button type="button" class="secondary-btn" data-save="' +
         x.id +
         '" aria-pressed="' +
         saved.has(x.id) +
         '">' +
         icon("bookmark") +
-        ' 收藏</button><button type="button" class="secondary-btn" data-copy="' +
+        (saved.has(x.id) ? " 已收藏" : " 收藏") +
+        '</button><button type="button" class="secondary-btn" data-copy="' +
         x.id +
         '">' +
         icon("copy") +
         ' 分享链接</button><button type="button" class="secondary-btn" id="printDetail">' +
         icon("printer") +
-        ' 打印</button></div><p class="detail-footnote">本站提供自编学习提纲及原创空白模板，内容用于学习与现场讨论；正式执行请以标准原文、适用客户要求和组织受控文件为准。收藏仅保存在当前浏览器。</p></div>',
+        ' 打印</button></div><p class="detail-footnote">本站为个人整理分享的质量工程资料库，正式执行请以标准原文及组织受控文件为准。收藏随账号保存。</p></div>',
     );
+    const preview = $(".file-preview");
+    if (preview)
+      preview.addEventListener(
+        "toggle",
+        () => {
+          if (preview.open) preview.querySelector("iframe").src = x.preview;
+        },
+        { once: true },
+      );
   }
   function closeDialog() {
     if (dialog.open) dialog.close();
   }
   dialog.addEventListener("close", () => {
+    $("#dialogContent").replaceChildren();
     document.documentElement.style.overflow = "";
     if (location.hash.startsWith("#resource="))
       history.replaceState(null, "", closeRoute);
@@ -543,7 +608,9 @@
       state.topic = topics.includes(p.get("topic")) ? p.get("topic") : "全部";
       state.savedOnly = p.get("saved") === "1";
       state.page = Math.max(1, parseInt(p.get("page"), 10) || 1);
-      state.sort = ["name", "type"].includes(p.get("sort"))
+      state.sort = ["name", "type", "latest", "downloads"].includes(
+        p.get("sort"),
+      )
         ? p.get("sort")
         : "recommended";
       $("#searchInput").value = state.q;
@@ -555,7 +622,7 @@
   function showHelp() {
     closeRoute = lastRoute;
     showDialog(
-      '<div class="info-content"><div class="detail-category">Q-WORKBENCH / GUIDE</div><h2 id="detailTitle">让好方法，更容易找到。</h2><h3>搜索与浏览</h3><p>输入主题、工具名称或关键词实时筛选，按 Enter 或“搜索”定位到结果。按 / 快捷键可聚焦搜索框。分类与主题可组合使用，点击“重置”查看全部。</p><h3>收藏常用资料</h3><p>点击资料卡片右上角书签，或详情中的“收藏”。在“我的收藏”中集中查看，收藏保存在当前浏览器，清理浏览器数据会一并清除。</p><h3>下载与使用</h3><p>5 份原创模板无需登录。Markdown 文件可用文本或文档编辑器打开；CSV 可用表格软件打开。详情支持链接分享和打印。</p><h3>进入质量工作台</h3><p>点击“进入工作台”，继续使用原有问题闭环、8D、5Why、过程审核、质量工具与数据导出。工作记录仍保存在当前浏览器，建议定期在工作台备份。</p></div>',
+      '<div class="info-content"><div class="detail-category">PERSONAL LIBRARY / GUIDE</div><h2 id="detailTitle">欢迎来到我的资料库</h2><h3>登录后浏览</h3><p>注册账号后可浏览已发布的资料、阅读说明、预览支持的附件并下载。用户名用于登录，昵称用于展示。忘记密码时可联系站长协助重置。</p><h3>找到你需要的内容</h3><p>支持关键词搜索、分类和主题组合筛选、最新发布及下载量排序、卡片与列表视图。按 / 可聚焦搜索框。</p><h3>收藏与下载</h3><p>点击书签即可收藏，收藏随账号保存。PDF、图片和文本支持在线预览，Office 文件请下载后打开。</p><h3>个人设置</h3><p>点击右上角昵称可修改显示名称和密码、查看收藏或退出登录。</p></div>',
     );
   }
   document.addEventListener("click", async (e) => {
@@ -728,9 +795,7 @@
   $("#updateNotice").onclick = () => {
     closeRoute = lastRoute;
     showDialog(
-      '<div class="info-content"><div class="detail-category">WHAT’S NEW / 2026.12.23</div><h2 id="detailTitle">让知识，更好用。</h2><p>资料库全新改版，保留原有质量工程学习内容和工作台。</p><ul><li>整理 ' +
-        items.length +
-        " 份资料，覆盖体系、工具、方法和现场审核。</li><li>5 份原创空白模板，支持直接下载。</li><li>支持实时搜索、组合筛选、分页和两种浏览视图。</li><li>新增本机收藏、深浅主题、资料分享及打印。</li><li>保留问题闭环、过程审核、质量工具与备份导出入口。</li></ul><p>感谢每一次认真学习，也感谢每一次持续改善。</p></div>",
+      '<div class="info-content"><div class="detail-category">WHAT’S NEW</div><h2 id="detailTitle">我的质量工程资料库</h2><p>会员资料库上线：登录后浏览、预览与下载，收藏随账号保存，模板和资料持续更新。</p><ul><li>统一放大字体，提高文字对比度。</li><li>支持最新发布与下载量排序。</li><li>资料详情包含版本、附件信息与预览。</li><li>独立管理端负责上传、发布和用户管理。</li></ul></div>',
     );
   };
   function onScroll() {
@@ -739,46 +804,81 @@
   }
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("hashchange", () => route());
-  window.addEventListener("storage", (e) => {
-    if (e.key === "qw-catalog-saved-v1") {
-      const value = load(e.key, []);
+  function renderAll() {
+    const pathLinks = document.querySelectorAll(".learning-panel a");
+    pathLinks.forEach(
+      (link) =>
+        (link.hidden = !items.some((x) => link.hash === "#resource=" + x.id)),
+    );
+    $(".learning-panel").hidden = ![...pathLinks].some((link) => !link.hidden);
+    const featured = items.filter((x) => x.featured).slice(0, 4);
+    $("#featuredGrid").innerHTML = featured.map(feature).join("");
+    $("#featured").hidden = featured.length === 0;
+    $("#popularList").innerHTML = [...items]
+      .sort((a, b) => b.downloads - a.downloads)
+      .slice(0, 5)
+      .map(
+        (x, i) =>
+          '<a class="popular-link" href="#resource=' +
+          x.id +
+          '"><i>' +
+          String(i + 1).padStart(2, "0") +
+          "</i><span><b>" +
+          esc(x.title) +
+          "</b><small>" +
+          esc(x.kind) +
+          " · " +
+          (x.downloads || 0) +
+          " 次下载</small></span></a>",
+      )
+      .join("");
+    $("#libraryGate").hidden = true;
+    $("#library").hidden = false;
+    render();
+    route(true);
+    hydrate();
+  }
+  let generation = 0;
+  window.loadLibrary = async () => {
+    const current = ++generation;
+    try {
+      const [data, favorites] = await Promise.all([
+        window.LibraryAccount.request("/api/resources"),
+        window.LibraryAccount.request("/api/favorites"),
+      ]);
+      if (generation !== current || !window.LibraryAccount.user) return;
+      items = data.items;
       saved.clear();
-      if (Array.isArray(value))
-        value
-          .filter((id) => items.some((x) => x.id === id))
-          .forEach((id) => saved.add(id));
-      render();
+      favorites.ids.forEach((id) => saved.add(id));
+      renderAll();
+    } catch (e) {
+      $("#libraryGate").hidden = false;
+      $("#libraryGate p").textContent = e.message;
     }
-  });
-  $("#featuredGrid").innerHTML = ["8d", "spc", "iatf", "pfmea"]
-    .map((id, i) =>
-      feature(
-        items.find((x) => x.id === id),
-        i,
-      ),
+  };
+  window.lockLibrary = () => {
+    generation++;
+    items = [];
+    saved.clear();
+    $("#featured").hidden = true;
+    $("#library").hidden = true;
+    $("#libraryGate").hidden = false;
+    $("#featuredGrid").replaceChildren();
+    $("#libraryGrid").replaceChildren();
+    $("#popularList").replaceChildren();
+    $("#dialogContent").replaceChildren();
+    $(".save-dot").hidden = true;
+    if (dialog.open) dialog.close();
+    document.documentElement.style.overflow = "";
+  };
+  document.addEventListener("accountchange", (e) => {
+    if (
+      !e.detail &&
+      /^#(resource=|library|methods|templates|category=)/.test(location.hash)
     )
-    .join("");
-  $("#popularList").innerHTML = ["8d", "5why", "spc", "pfmea", "iatf"]
-    .map((id, i) => {
-      const x = items.find((x) => x.id === id);
-      return (
-        '<a class="popular-link" href="#resource=' +
-        id +
-        '"><i>' +
-        String(i + 1).padStart(2, "0") +
-        "</i><span><b>" +
-        esc(x.title) +
-        "</b><small>" +
-        esc(x.kind) +
-        " · " +
-        esc(x.tags[0]) +
-        "</small></span></a>"
-      );
-    })
-    .join("");
+      scrollLibrary();
+  });
   hydrate();
   syncTheme();
-  render();
-  route(true);
   onScroll();
 })();

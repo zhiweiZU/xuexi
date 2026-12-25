@@ -1,6 +1,4 @@
-/* 公开学习目录。原创学习提纲，不转载标准正文；模板文件位于 templates/。 */
-"use strict";
-window.CATALOG_ITEMS = [
+export const seeds = [
   {
     id: "8d",
     title: "8D 问题解决",
@@ -38,9 +36,8 @@ window.CATALOG_ITEMS = [
       ],
     ],
     tip: "不要把临时遏制当作永久纠正措施。关闭依据应包含有效性证据，而不只是“已培训”或“已完成”。",
-    file: "templates/8d-template.md",
     format: "Markdown",
-    workspace: "workbench.html#closure",
+    fileId: "seed-8d-template",
   },
   {
     id: "spc",
@@ -75,7 +72,6 @@ window.CATALOG_ITEMS = [
       ],
     ],
     tip: "Cp/Cpk 不能单独证明产品合格，也不能替代过程稳定性判断。接受准则应来自适用的客户和组织要求。",
-    workspace: "workbench.html#toolbox",
   },
   {
     id: "iatf",
@@ -110,7 +106,6 @@ window.CATALOG_ITEMS = [
       ],
     ],
     tip: "本页是自编学习索引，不是条款原文或符合性结论。现场判断应核对组织适用的受控依据。",
-    workspace: "workbench.html#standards",
   },
   {
     id: "pfmea",
@@ -145,9 +140,8 @@ window.CATALOG_ITEMS = [
       ],
     ],
     tip: "风险评价应使用组织采用的 FMEA 方法及适用准则。传统 RPN 不能与其他方法的行动优先级直接互换。",
-    file: "templates/pfmea-control-plan-link.md",
     format: "Markdown",
-    workspace: "workbench.html#toolbox",
+    fileId: "seed-pfmea-control-plan-link",
   },
   {
     id: "5why",
@@ -182,9 +176,8 @@ window.CATALOG_ITEMS = [
       ],
     ],
     tip: "5Why 不要求固定问五次。复杂或多因素问题应按需要分支分析，不能为了凑次数跳过验证。",
-    file: "templates/5why-template.md",
     format: "Markdown",
-    workspace: "workbench.html#closure",
+    fileId: "seed-5why-template",
   },
   {
     id: "audit",
@@ -219,9 +212,8 @@ window.CATALOG_ITEMS = [
       ],
     ],
     tip: "抽样审核存在覆盖范围限制。记录审核条件和样本边界，有助于理解结论的适用范围。",
-    file: "templates/process-audit-checklist.md",
     format: "Markdown",
-    workspace: "workbench.html#audits",
+    fileId: "seed-process-audit-checklist",
   },
   {
     id: "msa",
@@ -256,7 +248,6 @@ window.CATALOG_ITEMS = [
       ],
     ],
     tip: "单一参考件的偏倚与重复性研究不能代表完整的 Gage R&R，也不能单独说明全量程的线性与稳定性。",
-    workspace: "workbench.html#toolbox",
   },
   {
     id: "iso",
@@ -291,7 +282,6 @@ window.CATALOG_ITEMS = [
       ],
     ],
     tip: "此提纲帮助建立知识结构，不包含或替代标准正文。版本与适用要求请核对组织受控文件及官方来源。",
-    workspace: "workbench.html#standards",
   },
   {
     id: "csr",
@@ -326,9 +316,8 @@ window.CATALOG_ITEMS = [
       ],
     ],
     tip: "模板提供通用登记字段。应根据客户原始文件和组织实际过程补充内容。",
-    file: "templates/csr-matrix.csv",
     format: "CSV",
-    workspace: "workbench.html#standards",
+    fileId: "seed-csr-matrix",
   },
   {
     id: "process",
@@ -360,7 +349,6 @@ window.CATALOG_ITEMS = [
       ],
     ],
     tip: "过程图应服务于现场决策。优先画清实际接口和控制，再选择合适的表现形式。",
-    workspace: "workbench.html#standards",
   },
   {
     id: "template-8d",
@@ -387,9 +375,8 @@ window.CATALOG_ITEMS = [
       ],
     ],
     tip: "模板包含 D0（按需）。组织或客户有专用报告格式时，应优先遵循适用要求。",
-    file: "templates/8d-template.md",
     format: "Markdown",
-    workspace: "workbench.html#closure",
+    fileId: "seed-8d-template",
   },
   {
     id: "template-5why",
@@ -416,9 +403,8 @@ window.CATALOG_ITEMS = [
       ],
     ],
     tip: "可按实际因果链增删行数，不需要固定问五次。",
-    file: "templates/5why-template.md",
     format: "Markdown",
-    workspace: "workbench.html#closure",
+    fileId: "seed-5why-template",
   },
   {
     id: "template-audit",
@@ -442,9 +428,8 @@ window.CATALOG_ITEMS = [
       ],
     ],
     tip: "这是通用的原创辅助检查表，不是任何官方审核标准的完整检查清单。",
-    file: "templates/process-audit-checklist.md",
     format: "Markdown",
-    workspace: "workbench.html#audits",
+    fileId: "seed-process-audit-checklist",
   },
   {
     id: "template-pfmea",
@@ -468,8 +453,44 @@ window.CATALOG_ITEMS = [
       ],
     ],
     tip: "该模板用于检查关联关系，不替代完整 PFMEA 或组织采用的 FMEA 评价方法。",
-    file: "templates/pfmea-control-plan-link.md",
     format: "Markdown",
-    workspace: "workbench.html#toolbox",
+    fileId: "seed-pfmea-control-plan-link",
+  },
+];
+export const seedFiles = [
+  {
+    id: "seed-5why-template",
+    name: "5why-template.md",
+    mime: "text/plain; charset=utf-8",
+    base64:
+      "IyA1V2h5IOagueWboOWIhuaekOiusOW9le+8iOepuueZveaooeadv++8iQ0KDQo+IDVXaHkg5piv6L+96Zeu5pa55rOV77yM5LiN6KaB5rGC5Zu65a6a6Zeu5LqU5qyh44CC5q+P5LiA5q2l6YO95bqU5pyJ5LqL5a6e5oiW6K+B5o2u5pSv5pKR77yb5aSN5p2C6Zeu6aKY5Y+v5oyJ5Y+R55Sf5Y6f5Zug44CB5pyq5qOA5Ye65Y6f5Zug5YiG5byA5YiG5p6Q77yM5b+F6KaB5pe255S75Zug5p6c5Zu+5oiW5pWF6Zqc5qCR44CCDQoNCiMjIOmXrumimOmZiOi/sA0KDQotIOWPr+inguWvn+WIsOeahOW8guW4uO+8iOmBv+WFjeWFiOWGmeaOqOa1i+WOn+WboO+8ie+8mg0KLSDml7bpl7QgLyDlnLDngrkgLyDkuqflk4EgLyDov4fnqIsgLyDlvbHlk43ojIPlm7TvvJoNCi0g5L6d5o2u55qE5pWw5o2u44CB5qC35Lu25oiW6K6w5b2V77yaDQoNCiMjIOWOn+WboOmTviBB772c5Li65LuA5LmI5Y+R55SfDQoNCnwg5bGC57qnIHwg5Li65LuA5LmI5Lya5Y+R55Sf77yf77yI5YaZ5YW35L2T5Zug5p6c6ZmI6L+w77yJIHwg6K+B5o2uIC8g6aqM6K+B5pa55rOVIHwg6aqM6K+B57uT6K66IHwNCnwtLS18LS0tfC0tLXwtLS18DQp8IOeOsOixoSB8ICB8ICB8ICB8DQp8IFdoeSAxIHwgIHwgIHwgIHwNCnwgV2h5IDIgfCAgfCAgfCAgfA0KfCBXaHkgMyB8ICB8ICB8ICB8DQp8IFdoeSA0IHwgIHwgIHwgIHwNCnwgV2h5IDXvvIjmjInpnIDvvIkgfCAgfCAgfCAgfA0KDQojIyDljp/lm6Dpk74gQu+9nOS4uuS7gOS5iOacquajgOWHuiAvIOacqumBj+WItu+8iOaMiemcgO+8iQ0KDQp8IOWxgue6pyB8IOS4uuS7gOS5iOacquajgOWHuuaIluacqumYu+aWre+8nyB8IOivgeaNriAvIOmqjOivgeaWueazlSB8IOmqjOivgee7k+iuuiB8DQp8LS0tfC0tLXwtLS18LS0tfA0KfCBXaHkgMSB8ICB8ICB8ICB8DQp8IFdoeSAyIHwgIHwgIHwgIHwNCnwgV2h5IDMgfCAgfCAgfCAgfA0KDQojIyDmoLnlm6DkuI7ooYzliqgNCg0KLSDlt7Lpqozor4HnmoTlj5HnlJ/moLnlm6DvvJoNCi0g5bey6aqM6K+B55qE5rWB5Ye6IC8g5qOA5Ye65Y6f5Zug77yaDQotIOe6oOato+aOquaWve+8iOWvueW6lOavj+S4quagueWboO+8ie+8mg0KLSDmnInmlYjmgKfpqozor4HmjIfmoIfjgIHmnJ/pmZDjgIHmoLfmnKzkuI7otKPku7vkurrvvJoNCi0g6ZyA6KaB5pu05paw55qE6aOO6Zmp5YiG5p6QIC8g5o6n5Yi25paH5Lu277yaDQoNCg==",
+  },
+  {
+    id: "seed-8d-template",
+    name: "8d-template.md",
+    mime: "text/plain; charset=utf-8",
+    base64:
+      "IyA4RCDpl67popjop6PlhrPorrDlvZXvvIjnqbrnmb3mqKHmnb/vvIkNCg0KPiDmnKzmqKHmnb/kuLrljp/liJvlt6XkvZzovoXliqnooajvvIzkuI3mm7/ku6PlrqLmiLfmoLzlvI/jgIHnu4Tnu4fnqIvluo/miJblj5fmjqfopoHmsYLjgILorrDlvZXkuovlrp7jgIHmoLfmnKzojIPlm7TjgIHotKPku7vkurrlkozor4Hmja7kvY3nva7vvJvmjInpgILnlKjop4TliJnlhrPlrprmmK/lkKbnurPlhaUgRDDjgIINCg0KIyMg5Z+65pys5L+h5oGvDQoNCi0g6Zeu6aKY57yW5Y+377yaDQotIOS6p+WTgSAvIOmbtuS7tuWPtyAvIOeJiOacrO+8mg0KLSDlrqLmiLcgLyDlt6XljoIgLyDnlJ/kuqfnur/vvJoNCi0g5Y+R546w5pel5pyfIC8g5om55qyhIC8g5pWw6YeP77yaDQotIOaKpeWRiuS6uiAvIOi0n+i0o+S6uu+8mg0KLSDpo47pmankuI7lrqLmiLflvbHlk43vvJoNCg0KIyMgRDDvvZzlh4blpIfkuI7po47pmanor4TkvLDvvIjmjInpnIDvvIkNCg0KLSDmmK/lkKblkK/liqjmraPlvI/pl67popjop6PlhrPvvJoNCi0g6Kem5Y+R5L6d5o2u5LiO5LyY5YWI57qn77yaDQotIOeri+WNs+mcgOimgeeahOi1hOa6kCAvIOWGs+etlu+8mg0KDQojIyBEMe+9nOe7hOW7uuWboumYnw0KDQp8IOWnk+WQjSAvIOiBjOiDvSB8IOi0n+i0o+WGheWuuSB8IOWPguS4juaWueW8jyB8DQp8LS0tfC0tLXwtLS18DQp8ICB8ICB8ICB8DQoNCiMjIEQy772c5o+P6L+w6Zeu6aKYDQoNCi0gNVcySO+8iOS9leeJqeOAgeS9leWkhOOAgeS9leaXtuOAgeS9leS6uuOAgeS4uuS9leWFs+azqOOAgeWmguS9leWPkeeOsOOAgeW9seWTjeaVsOmHjyAvIOeoi+W6pu+8ie+8mg0KLSDopoHmsYLlgLzkuI7lrp7pmYXlgLzvvJoNCi0g5Y+R55Sf6IyD5Zu0IC8g5pyq5Y+R55Sf6IyD5Zu077yaDQotIOe8uumZt+agt+S7tuOAgeaVsOaNruOAgeeFp+eJh+aIlui/vea6r+iusOW9leS9jee9ru+8mg0KDQojIyBEM++9nOS4tOaXtumBj+WItg0KDQp8IOmBj+WItuWKqOS9nCB8IOiMg+WbtCAvIOaVsOmHjyB8IOi0o+S7u+S6uiB8IOWujOaIkOaXtumXtCB8IOmqjOivgeivgeaNriAvIOe7k+aenCB8DQp8LS0tfC0tLTp8LS0tfC0tLXwtLS18DQp8ICB8ICB8ICB8ICB8ICB8DQoNCiMjIEQ0772c6aqM6K+B5qC55Zug5LiO5rWB5Ye65Y6f5ZugDQoNCi0g5r2c5Zyo5Y+R55Sf5Y6f5Zug77yaDQotIOagueWboOmqjOivgeaWueazleOAgeagt+acrOS4juWIpOWumuagh+WHhu+8mg0KLSDpqozor4Hnu5Pmnpzlj4ror4Hmja7vvJoNCi0g5Li65LuA5LmI546w5pyJ5o6n5Yi25pyq6IO96aKE6Ziy5Y+R55Sf77yaDQotIOS4uuS7gOS5iOeOsOacieaOp+WItuacquiDveWPiuaXtuajgOWHuiAvIOmalOemu++8mg0KLSDmtYHlh7rljp/lm6Dlj4rlhbbpqozor4Hor4Hmja7vvJoNCg0KIyMgRDXvvZzpgInmi6nmsLjkuYXnuqDmraPmjqrmlr0NCg0KfCDmoLnlm6AgfCDmjqrmlr0gfCDlj6/ooYzmgKcgLyDpo47pmanor4TkvLAgfCDotKPku7vkurogfCDorqHliJLlrozmiJDml6UgfA0KfC0tLXwtLS18LS0tfC0tLXwtLS18DQp8ICB8ICB8ICB8ICB8ICB8DQoNCiMjIEQ2772c5a6e5pa95bm26aqM6K+B5o6q5pa9DQoNCnwg5o6q5pa9IHwg5a6e5pa96K+B5o2uIHwg6aqM6K+B5ZGo5pyfIC8g5qC35pysIHwg55uu5qCHIHwg57uT5p6cIHwg57uT6K66IHwNCnwtLS18LS0tfC0tLXwtLS18LS0tfC0tLXwNCnwgIHwgIHwgIHwgIHwgIHwgIHwNCg0KIyMgRDfvvZzpmLLmraLlho3lj5ENCg0KLSDpnIDopoHmm7TmlrDnmoTpo47pmanliIbmnpAgLyDmjqfliLborqHliJIgLyDkvZzkuJrmlofku7bvvJoNCi0g5qiq5ZCR5bGV5byA6IyD5Zu05LiO5qOA5p+l57uT5p6c77yaDQotIOWfueiureOAgeezu+e7n+aIluWuoeaguOaOquaWve+8mg0KLSDmm7TmlrDmlofku7bnvJblj7cgLyDnlJ/mlYjml6XmnJ/vvJoNCg0KIyMgRDjvvZzlhbPpl63kuI7nu4/pqozmgLvnu5MNCg0KLSDpgY/liLbmmK/lkKbop6PpmaTlj4rkvp3mja7vvJoNCi0g5pyJ5pWI5oCn6K+B5o2u5piv5ZCm5YWF5YiG77yaDQotIOacquWFs+mXremjjumZqSAvIOWQjue7rei0o+S7u+S6uu+8mg0KLSDlm6LpmJ/noa7orqQgLyDnrqHnkIbmibnlh4YgLyDml6XmnJ/vvJoNCg0K",
+  },
+  {
+    id: "seed-csr-matrix",
+    name: "csr-matrix.csv",
+    mime: "text/csv; charset=utf-8",
+    base64:
+      "5a6i5oi3LOaWh+S7tuWQjeensCzniYjmnKwv5Y+R5biD5pel5pyfLOimgeaxguadoeebri/kuLvpopgs6YCC55So5oCn5Yik5patLOmAgueUqOS6p+WTgS/ov4fnqIss6YOo572y5paH5Lu2L+aOp+WItueCuSzotKPku7vogYzog70s6K+B5o2u5L2N572uLOivhOWuoeaXpeacnyznirbmgIEv5b6F5YqeDQrnpLrkvovlrqLmiLcs56S65L6L5paH5Lu2LOeJiOacrOW+heaguOWuniznibnmrornibnmgKfmoIfor4Ys5b6F6K+E5LywLOekuuS+i+S6p+WTgS/lt6Xluo8sUEZNRUHkuI7mjqfliLborqHliJIs6LSo6YeP5bel56iLLOWPl+aOp+ezu+e7n+S4reeahOiusOW9lSwyMDI2LTEyLTIyLOekuuS+i+ihjOivt+WIoOmZpA0K",
+  },
+  {
+    id: "seed-pfmea-control-plan-link",
+    name: "pfmea-control-plan-link.md",
+    mime: "text/plain; charset=utf-8",
+    base64:
+      "IyBQRk1FQSDkuI7mjqfliLborqHliJLogZTliqjmo4Dmn6XooajvvIjnqbrnmb3mqKHmnb/vvIkNCg0KPiDmnKzooajnlKjkuo7mo4Dmn6Xpo47pmanliIbmnpDjgIHliLbpgKDmjqfliLblkozlj43lupTorqHliJLkuYvpl7TnmoTlhbPogZTjgILor7fkvb/nlKjnu4Tnu4fph4fnlKjnmoTnjrDooYwgQUlBRy1WREEgLyDlrqLmiLfmoLzlvI/lkozlrqHmibnmtYHnqIvjgIINCg0KfCDlt6Xluo8gLyDlip/og70gfCDlpLHmlYjmqKHlvI8gfCDlpLHmlYjlvbHlk40gfCDlpLHmlYjljp/lm6AgfCDpooTpmLLmjqfliLYgfCDmjqLmtYvmjqfliLYgfCDnibnmrornibnmgKcgLyDpo47pmanmoIfor4YgfCDmjqfliLborqHliJLpobnnm64gLyDpopHmrKEgfCDlj43lupTorqHliJIgfCDotKPku7vkurogLyDor4Hmja4gfA0KfC0tLXwtLS18LS0tfC0tLXwtLS18LS0tfC0tLXwtLS18LS0tfC0tLXwNCnwgIHwgIHwgIHwgIHwgIHwgIHwgIHwgIHwgIHwgIHwNCnwgIHwgIHwgIHwgIHwgIHwgIHwgIHwgIHwgIHwgIHwNCg0KIyMg5Y+Y5pu05qC45a+5DQoNCi0gUEZNRUHjgIHmtYHnqIvlm77lkozmjqfliLborqHliJLnmoTkuqflk4EgLyDov4fnqIvniYjmnKzmmK/lkKbkuIDoh7TvvJ8NCi0g6YeH5Y+W5o6q5pa95ZCO77yM6aOO6Zmp6K+E5Lyw5Y+K5o6n5Yi25pa55byP5piv5ZCm5ZCM5q2l5pu05paw77yfDQotIOaOp+WItuiuoeWIkuS4reeahOmikeasoeOAgeagt+acrOOAgeiuvuWkh+WSjOWPjeW6lOiuoeWIkuaYr+WQpuWcqOeOsOWcuuaJp+ihjO+8nw0KLSDlj5jmm7TmmK/lkKblrozmiJDor4TlrqHjgIHmibnlh4bjgIHln7norq3lkozmlYjmnpzpqozor4HvvJ8NCg0K",
+  },
+  {
+    id: "seed-process-audit-checklist",
+    name: "process-audit-checklist.md",
+    mime: "text/plain; charset=utf-8",
+    base64:
+      "IyDov4fnqIvlrqHmoLjlh4blpIfmuIXljZXvvIjnqbrnmb3mqKHmnb/vvIkNCg0KPiDnlKjkuo7ov4fnqIvnjrDlnLrlrqHmoLjlh4blpIfvvJvmjInnu4Tnu4flrqHmoLjmlrnmoYjjgIHlrqLmiLfnibnmroropoHmsYLlkozpgILnlKjlrqHmoLjlh4bliJnosIPmlbTjgILmir3moLfnu5PmnpzkuI3og73ljZXni6zor4HmmI7lhajpg6jov4fnqIvnrKblkIjjgIINCg0KIyMg5a6h5qC45L+h5oGvDQoNCi0g6L+H56iLIC8g5Yy65Z+f77yaDQotIOS6p+WTgeaXjyAvIOePreasoe+8mg0KLSDlrqHmoLjml6XmnJ/vvJoNCi0g5a6h5qC45ZGYIC8g6Zmq5ZCM5Lq677yaDQotIOWuoeaguOWHhuWImSAvIOaWh+S7tueJiOacrO+8mg0KDQojIyDnjrDlnLrmoLjlr7kNCg0KfCDluo/lj7cgfCDov4fnqIvovpPlhaUgLyDlt6Xluo8gfCDlhbPplK7opoHmsYIgLyDnibnmrornibnmgKcgfCDnjrDlnLrmjqfliLbkuI7popHmrKEgfCDorrDlvZUgLyDmoLfmnKwgfCDlvILluLjlj43lupTorqHliJIgfCDnu5PmnpwgLyDlrqLop4Lor4Hmja4gfCDotKPku7vkurogLyDot5/ouKogfA0KfC0tLTp8LS0tfC0tLXwtLS18LS0tfC0tLXwtLS18LS0tfA0KfCAxIHwgIHwgIHwgIHwgIHwgIHwgIHwgIHwNCnwgMiB8ICB8ICB8ICB8ICB8ICB8ICB8ICB8DQp8IDMgfCAgfCAgfCAgfCAgfCAgfCAgfCAgfA0KfCA0IHwgIHwgIHwgIHwgIHwgIHwgIHwgIHwNCg0KIyMg5a6h5qC45oq95qC35o+Q56S6DQoNCi0g546w5Zy65paH5Lu254mI5pys5piv5ZCm5LiO5Y+X5o6n54mI5pys5LiA6Ie077yfDQotIOaTjeS9nOiAheaYr+WQpuiDveivtOaYjuW8guW4uOivhuWIq+OAgemalOemu+WSjOWNh+e6p+i3r+W+hO+8nw0KLSDorr7lpIfjgIHph4/lhbfjgIHnqIvluo/lkozpmLLplJnoo4Xnva7nirbmgIHmmK/lkKblj6/pqozor4HvvJ8NCi0g6L+H56iL5Y+C5pWw44CB5qOA6aqM57uT5p6c5LiO5Lqn5ZOB6L+95rqv5piv5ZCm5a+55bqU77yfDQotIOaNouWei+OAgeWBnOacuuOAgei/lOW3peOAgeS4tOaXtuabv+S7o+aIluWPmOabtOaYr+WQpuaMieinhOWumuaOp+WItu+8nw0KLSDlj43lupTorqHliJLmmK/lkKblrp7pmYXmvJTnu4PmiJbmnInlupTnlKjor4Hmja7vvJ8NCg0KIyMg5Y+R546w5LiO6Lef6LiqDQoNCnwg5Y+R546w57yW5Y+3IHwg5a6i6KeC5LqL5a6eIC8g6KaB5rGC5p2l5rqQIHwg6aOO6Zmp5LiO6IyD5Zu0IHwg6LSj5Lu75Lq6IHwg6K6h5YiS5pel5pyfIHwg6aqM6K+B57uT6K66IHwNCnwtLS18LS0tfC0tLXwtLS18LS0tfC0tLXwNCnwgIHwgIHwgIHwgIHwgIHwgIHwNCg0K",
   },
 ];

@@ -1,0 +1,13 @@
+{
+  "name": "quality-personal-library",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 4174",
+    "deploy": "wrangler deploy",
+    "test": "node --test tests/*.test.cjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}

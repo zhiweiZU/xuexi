@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>资料管理 · 我的质量资料库</title>
+    <link rel="icon" href="assets/q-mark.svg" />
+    <link rel="stylesheet" href="catalog-site.css?v=library-2.1" />
+    <link rel="stylesheet" href="library-v2.css?v=library-2.1" />
+    <link rel="stylesheet" href="admin.css?v=library-2.1" />
+    <script src="account.js?v=library-2.1" defer></script>
+    <script src="admin.js?v=library-2.1" defer></script>
+  </head>
+  <body data-page="admin">
+    <header class="admin-header">
+      <a href="/" class="brand"
+        ><span class="brand-mark">Q<span></span></span
+        ><span>我的资料库<small>内容管理中心</small></span></a
+      >
+      <div>
+        <a href="/">查看前台 ↗</a
+        ><button type="button" id="accountButton">登录管理员账号</button>
+      </div>
+    </header>
+    <div class="admin-layout">
+      <aside class="admin-sidebar">
+        <p>站点管理</p>
+        <nav>
+          <button type="button" class="active" data-tab="resources">
+            资料与模板</button
+          ><button type="button" data-tab="users">注册用户</button
+          ><button type="button" data-tab="logs">操作记录</button>
+        </nav>
+        <div class="admin-sidebar-note">
+          只有管理员可上传和发布资料。访客可在登录后阅读、收藏与下载。
+        </div>
+      </aside>
+      <main class="admin-main">
+        <section id="adminGate" class="library-gate">
+          <h1>管理你的知识与资料</h1>
+          <p>请使用管理员账号登录。</p>
+          <button type="button" class="primary-btn" data-account>
+            管理员登录
+          </button>
+        </section>
+        <div id="adminContent" hidden>
+          <div class="admin-title">
+            <div>
+              <span class="eyebrow">PERSONAL KNOWLEDGE LIBRARY</span>
+              <h1 id="pageTitle">资料与模板</h1>
+              <p id="pageLead">把好用的经验与模板，整理成可以分享的资料。</p>
+            </div>
+            <button type="button" id="newResource" class="primary-btn">
+              ＋ 上传资料
+            </button>
+          </div>
+          <div id="statsGrid" class="admin-stats"></div>
+          <div class="admin-toolbar">
+            <label
+              ><span class="sr-only">搜索资料或用户</span
+              ><input
+                id="adminSearch"
+                type="search"
+                placeholder="搜索标题、分类或标签" /></label
+            ><select id="statusFilter" aria-label="资料状态">
+              <option value="all">所有状态</option>
+              <option value="published">已发布</option>
+              <option value="draft">草稿</option>
+              <option value="archived">已下架</option></select
+            ><button type="button" id="refreshData">刷新</button>
+          </div>
+          <p id="adminError" role="alert" class="form-error" hidden></p>
+          <div id="adminList"></div>
+          <div id="userPagination" hidden>
+            <button type="button" id="prevUsers">上一页</button
+            ><span id="userPage"></span
+            ><button type="button" id="nextUsers">下一页</button>
+          </div>
+        </div>
+      </main>
+    </div>
+    <dialog id="editorDialog" aria-labelledby="editorTitle">
+      <button
+        type="button"
+        class="account-close"
+        id="closeEditor"
+        aria-label="关闭编辑"
+      >
+        ×
+      </button>
+      <h2 id="editorTitle">上传资料</h2>
+      <p class="editor-lead">填写说明、添加附件，再选择保存草稿或发布。</p>
+      <form id="resourceForm" class="admin-form">
+        <input name="id" type="hidden" /><label class="wide"
+          >资料标题 *<input
+            name="title"
+            required
+            minlength="2"
+            maxlength="120"
+            placeholder="如：8D 问题解决报告 Excel 模板" /></label
+        ><label
+          >内容分类 *<select name="kind" required>
+            <option>模板</option>
+            <option>方法卡</option>
+            <option>质量工具</option>
+            <option>体系条款</option>
+            <option>现场审核</option>
+            <option>其他资料</option>
+          </select></label
+        ><label
+          >资料版本<input name="version" value="1.0" maxlength="30" /></label
+        ><label class="wide"
+          >简短介绍<textarea
+            name="summary"
+            rows="2"
+            maxlength="500"
+            placeholder="说明这份资料适合谁、解决什么问题"
+          ></textarea></label
+        ><label class="wide"
+          >正文 / 使用说明<textarea
+            name="content"
+            rows="7"
+            maxlength="50000"
+            placeholder="可填写资料介绍、使用步骤、注意事项等，按纯文本保存"
+          ></textarea></label
+        ><label class="wide"
+          >标签<input
+            name="tags"
+            maxlength="200"
+            placeholder="用逗号分隔，如：问题闭环,文件模板,根因分析" /></label
+        ><label class="wide"
+          >附件（单份最大 10 MB）<input
+            type="file"
+            name="file"
+            accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.csv,.xlsx,.docx,.pptx,.xls,.doc,.ppt,.zip"
+          /><small id="currentFile"
+            >PDF、图片和文本可在线预览；Office、ZIP 可下载。</small
+          ></label
+        ><label
+          >发布状态<select name="status">
+            <option value="draft">草稿 · 仅后台可见</option>
+            <option value="published">发布 · 登录访客可见</option>
+            <option value="archived">下架 · 仅后台可见</option>
+          </select></label
+        ><label class="checkbox-label"
+          ><input type="checkbox" name="featured" />首页精选推荐</label
+        >
+        <p class="form-error wide" id="editorError" role="alert" hidden></p>
+        <div class="editor-actions wide">
+          <button type="button" class="secondary-btn" id="cancelEdit">
+            取消</button
+          ><button type="submit" class="primary-btn" id="saveResource">
+            保存资料
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <dialog
+      id="adminMemberDialog"
+      class="account-dialog"
+      aria-labelledby="memberEditorTitle"
+    >
+      <button type="button" class="account-close" aria-label="关闭">×</button>
+      <h2 id="memberEditorTitle"></h2>
+      <form class="account-form">
+        <label
+          >显示名称<input name="displayName" maxlength="40" required
+        /></label>
+        <label
+          >新密码<input
+            name="password"
+            autocomplete="new-password"
+            type="password"
+            minlength="12"
+            maxlength="128"
+            required
+            placeholder="至少 12 位" /></label
+        ><label
+          >确认新密码<input
+            name="confirm"
+            type="password"
+            required
+            autocomplete="new-password"
+        /></label>
+        <p class="form-error" role="alert" hidden></p>
+        <button type="submit" class="primary-btn">保存修改</button>
+      </form>
+    </dialog>
+    <div id="adminToast" class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
