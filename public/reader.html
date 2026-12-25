@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self' blob:; style-src 'unsafe-inline'; worker-src 'self'; base-uri 'none'"
+    />
+    <title>附件预览 · 质量工程资料库</title>
+    <link rel="icon" href="/assets/q-mark.svg" />
+    <script src="/reader.js?v=1" defer></script>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        max-width: 1250px;
+        margin: 0 auto;
+        padding: clamp(14px, 3vw, 32px);
+        font:
+          16px/1.8 "Segoe UI",
+          "Microsoft YaHei",
+          "PingFang SC",
+          sans-serif;
+        color: #203730;
+        background: white;
+        overflow-wrap: anywhere;
+      }
+      h1 {
+        font-size: 1.3rem;
+      }
+      h2,
+      h3,
+      h4 {
+        font-size: 1.1rem;
+      }
+      p,
+      h1,
+      h2,
+      h3,
+      h4 {
+        margin: 0.65em 0;
+      }
+      blockquote {
+        border-left: 4px solid #176b53;
+        background: #f0f7f4;
+        padding: 10px 14px;
+        margin: 12px 0;
+      }
+      pre {
+        font: inherit;
+        white-space: pre-wrap;
+      }
+      img {
+        display: block;
+        max-width: 100%;
+        margin: auto;
+      }
+      select,
+      a {
+        color: #165d48;
+        background: #edf7f3;
+        border: 1px solid #c4dacf;
+        padding: 6px 10px;
+        border-radius: 7px;
+        font: inherit;
+        max-width: 100%;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      header b {
+        flex: 1;
+      }
+      header a {
+        text-decoration: none;
+      }
+      section {
+        max-width: 100%;
+        overflow: auto;
+        margin: 14px 0;
+        border: 1px solid #bcd2c9;
+        border-radius: 7px;
+      }
+      table {
+        border-collapse: collapse;
+        font-size: 15px;
+        width: 100%;
+      }
+      th,
+      td {
+        border: 1px solid #ceded7;
+        padding: 7px 12px;
+        min-width: 7em;
+        white-space: pre-wrap;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: #e3f1eb;
+        color: #1c5344;
+      }
+      tr:nth-child(even) {
+        background: #f7faf9;
+      }
+      #message {
+        font-size: 14px;
+        color: #475e55;
+      }
+      body.dark {
+        color: #e0f0e6;
+        background: #1c2b28;
+      }
+      .dark :is(th, blockquote, select, a) {
+        background: #2a473c;
+        color: #cce9d8;
+      }
+      .dark tr:nth-child(even) {
+        background: #23352f;
+      }
+      .dark :is(td, th, section) {
+        border-color: #496256;
+      }
+    </style>
+  </head>
+  <body>
+    <header hidden></header>
+    <p id="message" role="status">正在读取附件…</p>
+    <main></main>
+  </body>
+</html>

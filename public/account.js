@@ -45,6 +45,19 @@
         status: r.status,
       });
     }
+    if (
+      [
+        "/api/auth/logout",
+        "/api/auth/account",
+        "/api/auth/login",
+        "/api/auth/register",
+        "/api/auth/setup",
+      ].includes(url)
+    ) {
+      try {
+        localStorage.setItem("ql-account-change", crypto.randomUUID());
+      } catch {}
+    }
     return data;
   }
   function update() {
@@ -256,6 +269,14 @@
       e.clientY > r.bottom
     )
       dialog.close();
+  });
+  window.addEventListener("storage", (event) => {
+    if (event.key !== "ql-account-change") return;
+    dialog.close();
+    account.user = null;
+    window.lockLibrary?.();
+    update();
+    refresh();
   });
   window.addEventListener("pageshow", (e) => {
     if (e.persisted) refresh();

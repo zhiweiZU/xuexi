@@ -260,7 +260,7 @@
         "（" +
         size(x.fileSize) +
         "）。不选新文件则保留原附件。"
-      : "PDF、图片和文本可在线预览；Office、ZIP 可下载。";
+      : "支持在线预览 XLSX、PDF、图片、文本和 CSV。其他 Office 文档及 ZIP 可下载。";
     $("#editorError").hidden = true;
     $("#editorDialog").showModal();
   }

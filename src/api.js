@@ -167,6 +167,11 @@ function parsed(value) {
     return [];
   }
 }
+const sheetType =
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const canPreview = (mime) =>
+  mime === sheetType ||
+  /^(application\/pdf|image\/(png|jpeg|webp)|text\/)/.test(mime);
 function resource(r) {
   return {
     id: r.id,
@@ -196,9 +201,10 @@ function resource(r) {
     mime: r.file_mime || null,
     format: r.file_name?.split(".").pop().toUpperCase() || null,
     preview:
-      r.file_id &&
-      /^(application\/pdf|image\/(png|jpeg|webp)|text\/)/.test(r.file_mime)
-        ? "/api/resources/" + r.id + "/preview"
+      r.file_id && canPreview(r.file_mime)
+        ? r.file_mime === "application/pdf"
+          ? "/api/resources/" + r.id + "/preview"
+          : "/reader?id=" + encodeURIComponent(r.id)
         : null,
   };
 }
@@ -239,7 +245,7 @@ function fileType(name, b) {
       md: "text/plain; charset=utf-8",
       csv: "text/csv; charset=utf-8",
       docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      xlsx: sheetType,
       pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
       doc: "application/msword",
       xls: "application/vnd.ms-excel",
@@ -392,10 +398,7 @@ async function serveFile(request, db, item, preview) {
     .bind(item.file_id)
     .first();
   if (!file) fail(404, "附件不存在。");
-  if (
-    preview &&
-    !/^(application\/pdf|image\/(png|jpeg|webp)|text\/)/.test(file.mime)
-  )
+  if (preview && !canPreview(file.mime))
     fail(415, "此格式请下载后在本机打开。");
   let start = 0,
     end = file.size - 1,

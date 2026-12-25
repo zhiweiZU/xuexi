@@ -511,9 +511,7 @@
         (x.preview
           ? '<details class="file-preview"><summary>在线预览附件</summary><a class="preview-tab" target="_blank" rel="noopener" href="' +
             x.preview +
-            '">新窗口打开 ↗</a><iframe title="资料附件预览" ' +
-            (x.mime === "application/pdf" ? "" : "sandbox") +
-            "></iframe></details>"
+            '">新窗口打开 ↗</a><iframe title="资料附件预览"></iframe></details>'
           : "") +
         '<div class="detail-actions">' +
         (x.file
@@ -622,7 +620,7 @@
   function showHelp() {
     closeRoute = lastRoute;
     showDialog(
-      '<div class="info-content"><div class="detail-category">PERSONAL LIBRARY / GUIDE</div><h2 id="detailTitle">欢迎来到我的资料库</h2><h3>登录后浏览</h3><p>注册账号后可浏览已发布的资料、阅读说明、预览支持的附件并下载。用户名用于登录，昵称用于展示。忘记密码时可联系站长协助重置。</p><h3>找到你需要的内容</h3><p>支持关键词搜索、分类和主题组合筛选、最新发布及下载量排序、卡片与列表视图。按 / 可聚焦搜索框。</p><h3>收藏与下载</h3><p>点击书签即可收藏，收藏随账号保存。PDF、图片和文本支持在线预览，Office 文件请下载后打开。</p><h3>个人设置</h3><p>点击右上角昵称可修改显示名称和密码、查看收藏或退出登录。</p></div>',
+      '<div class="info-content"><div class="detail-category">PERSONAL LIBRARY / GUIDE</div><h2 id="detailTitle">欢迎来到我的资料库</h2><h3>登录后浏览</h3><p>注册账号后可浏览已发布的资料、阅读说明、预览支持的附件并下载。用户名用于登录，昵称用于展示。忘记密码时可联系站长协助重置。</p><h3>找到你需要的内容</h3><p>支持关键词搜索、分类和主题组合筛选、最新发布及下载量排序、卡片与列表视图。按 / 可聚焦搜索框。</p><h3>收藏与下载</h3><p>点击书签即可收藏，收藏随账号保存。XLSX 可切换工作表预览，PDF、图片、文本和 CSV 也可在线查看。其他 Office 文件和 ZIP 请下载后打开。</p><h3>个人设置</h3><p>点击右上角昵称可修改显示名称和密码、查看收藏或退出登录。</p></div>',
     );
   }
   document.addEventListener("click", async (e) => {
