@@ -574,8 +574,12 @@
   }
 
   function updateStudyCount() {
-    $("#growthLink").textContent =
-      "案例练习 " + completed.size + "/" + choices("skills").length;
+    $("#growthLink").innerHTML =
+      "案例练习<span> " +
+      completed.size +
+      "/" +
+      choices("skills").length +
+      "</span>";
   }
   function showGrowth(id) {
     const steps = choices("skills");
@@ -915,6 +919,7 @@
       );
       if (session !== generation) return;
       active ? saved.delete(id) : saved.add(id);
+      desk.favorite(id);
       if (state.savedOnly) render();
       else updateSaved();
       toast(active ? "已取消收藏" : "已加入我的收藏，已同步到账号");
@@ -936,7 +941,7 @@
     else $("#dialogClose").focus({ preventScroll: true });
     dialog.scrollTop = 0;
   }
-  function openResource(id) {
+  function openResource(id, resume) {
     if (!discovery) return;
     const x = items.find((x) => x.id === id);
     if (!x) {
@@ -1040,7 +1045,9 @@
             "</button>"
           : x.file
             ? '<a class="primary-btn" href="' +
-              x.file +
+              esc(x.file) +
+              '" data-download="' +
+              esc(x.id) +
               '" download>' +
               icon("download") +
               " 下载资料 · " +
@@ -1070,6 +1077,7 @@
         "</div>",
       true,
     );
+    if (!guest) desk.read(x, resume);
     const preview = $(".file-preview");
     if (preview)
       preview.addEventListener(
@@ -1084,16 +1092,16 @@
   // in a study window, so a single Back always returns to its opener.
   function needsAccount(hash) {
     return (
-      /^#(growth|matrix|center)(?:[?]|$)/.test(hash) ||
+      /^#(growth|matrix|center|desk)(?:[?]|$)/.test(hash) ||
       (hash.startsWith("#library?") &&
         new URLSearchParams(hash.slice(9)).get("saved") === "1")
     );
   }
-  function navigate(hash) {
+  function navigate(hash, resume = false) {
     clearTimeout(searchTimer);
     const layer = hash.startsWith("#resource=")
       ? "detail"
-      : /^#(matrix|growth|center)(?:[?]|$)/.test(hash)
+      : /^#(matrix|growth|center|desk)(?:[?]|$)/.test(hash)
         ? "study"
         : null;
     if (!signedIn() && needsAccount(hash)) {
@@ -1143,9 +1151,10 @@
         hash,
       );
     }
-    route();
+    route(false, false, resume);
   }
   function dismiss(panel) {
+    if (panel === dialog) desk.finishReading();
     const layer = panel === study ? "study" : "detail";
     if (history.state?.layer === layer) {
       history.go(-(history.state.depth || 1));
@@ -1177,12 +1186,22 @@
     });
   }
   dialog.addEventListener("close", () => {
-    if (!dialog.open) $("#dialogContent").replaceChildren();
+    if (!dialog.open) {
+      desk.readerClosed();
+      $("#dialogContent").replaceChildren();
+    }
   });
   $("#dialogClose").onclick = () => dismiss(dialog);
   $("#readerBack").onclick = () => history.back();
   $("#closeStudy").onclick = () => dismiss(study);
 
+  const desk = window.createPersonalDesk({
+    root: $("#desk"),
+    reader: dialog,
+    esc,
+    icon,
+    context: () => ({ items, saved, completed, discovery }),
+  });
   const center = window.createGrowthCenter({
     root: $("#center"),
     esc,
@@ -1200,27 +1219,35 @@
   });
   function displayStudy(raw) {
     const params = new URLSearchParams(raw.split("?")[1]);
-    const section = raw.startsWith("#center")
-      ? $("#center")
-      : raw.startsWith("#matrix")
-        ? $("#matrix")
-        : $("#growth");
+    const section = raw.startsWith("#desk")
+      ? $("#desk")
+      : raw.startsWith("#center")
+        ? $("#center")
+        : raw.startsWith("#matrix")
+          ? $("#matrix")
+          : $("#growth");
     const matrix = section === $("#matrix");
     const switching = !study.open || section.hidden;
-    if (!switching && section.id === "center" && section.childElementCount)
+    if (
+      !switching &&
+      ["center", "desk"].includes(section.id) &&
+      section.childElementCount
+    )
       return;
     const formerTab = study.querySelector(":focus");
     const sameTabRow = formerTab?.closest(".matrix-tabs, .path-steps nav");
     const rolePicker = formerTab?.id === "studyRole";
     $("#matrix").hidden = !matrix;
     $("#growth").hidden = section !== $("#growth");
+    $("#desk").hidden = section !== $("#desk");
     $("#center").hidden = section !== $("#center");
     $("#matrixLink").href = $(".matrix-link").getAttribute("href");
     updateStudyCount();
     for (const a of study.querySelectorAll(".study-head a"))
       if (a.id === section.id + "Link") a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
-    if (section === $("#center")) center.open();
+    if (section === $("#desk")) desk.open();
+    else if (section === $("#center")) center.open();
     else if (matrix) showMatrix(params);
     else showGrowth(params.get("skill"));
     if (!study.open) {
@@ -1233,7 +1260,7 @@
       section.querySelector("[aria-current]")?.focus({ preventScroll: true });
     if (rolePicker && matrix) $("#studyRole").focus({ preventScroll: true });
   }
-  function route(initial = false, restoring = false) {
+  function route(initial = false, restoring = false, resume = false) {
     clearTimeout(searchTimer);
     const raw = location.hash || "#home";
     const y = restoring ? history.state?.y : undefined;
@@ -1250,7 +1277,7 @@
     }
     if (h.startsWith("#resource=")) {
       dialog.dataset.parent = history.state?.parent || "";
-      openResource(h.slice(10));
+      openResource(h.slice(10), resume);
       if (restoring && Number.isFinite(history.state?.readerY)) {
         dialog.scrollTop = history.state.readerY;
         const next = [...dialog.querySelectorAll(".companions a")].find(
@@ -1260,7 +1287,7 @@
       }
       return;
     }
-    const inStudy = /^#(growth|matrix|center)(?:[?]|$)/.test(h);
+    const inStudy = /^#(growth|matrix|center|desk)(?:[?]|$)/.test(h);
     // Preserve the actual DOM, focus, and both scroll positions on dismissal.
     for (const panel of [dialog, study]) {
       if (!panel.open || (panel === study && inStudy)) continue;
@@ -1313,7 +1340,7 @@
   }
   function showHelp() {
     showDialog(
-      '<div class="info-content"><div class="detail-category">PERSONAL LIBRARY / GUIDE</div><h2 id="detailTitle">欢迎来到我的资料库</h2><h3>访客与会员</h3><p>无需登录即可搜索、筛选和查看已发布资料的摘要与配套资料。登录后可阅读全文、预览支持的附件并下载。用户名用于登录，昵称用于展示。忘记密码时可联系站长协助重置。</p><h3>找到你需要的内容</h3><p>首页可选工作场景，或搜索“客诉”“漏检”“量具不准”。选择岗位就能筛选资料，点击岗位指南可查看核心能力、常用工具和六个岗位的学习重点。资料库可按岗位、能力、工具、分类和主题组合筛选，支持多种排序和两种视图。点击已选条件上的 × 可单独移除条件。按 / 可聚焦搜索框。</p><h3>成长中心</h3><p>在“我的成长”中评估六项能力，保存后可查看历史、导出和清空记录。用右上角的调色盘切换配色、明暗及卡片风格。</p><p>在“质检员 → 质量工程师”中选择一项练习，对照交付成果自查。进度随账号保存，点击已掌握可以撤销。</p><h3>收藏与下载</h3><p>点击书签即可收藏，收藏随账号保存。XLSX 可切换工作表预览，PDF、图片、文本和 CSV 也可在线查看。其他 Office 文件和 ZIP 请下载后打开。</p><h3>个人设置</h3><p>点击右上角昵称可修改显示名称和密码、查看收藏或退出登录。</p></div>',
+      '<div class="info-content"><div class="detail-category">PERSONAL LIBRARY / GUIDE</div><h2 id="detailTitle">欢迎来到我的资料库</h2><h3>访客与会员</h3><p>无需登录即可搜索、筛选和查看已发布资料的摘要与配套资料。登录后可阅读全文、预览支持的附件并下载。用户名用于登录，昵称用于展示。忘记密码时可联系站长协助重置。</p><h3>找到你需要的内容</h3><p>首页可选工作场景，或搜索“客诉”“漏检”“量具不准”。选择岗位就能筛选资料，点击岗位指南可查看核心能力、常用工具和六个岗位的学习重点。资料库可按岗位、能力、工具、分类和主题组合筛选，支持多种排序和两种视图。点击已选条件上的 × 可单独移除条件。按 / 可聚焦搜索框。</p><h3>成长中心</h3><p>在“我的成长”中评估六项能力，保存后可查看历史、导出和清空记录。用右上角的调色盘切换配色、明暗及卡片风格。</p><p>在“质检员 → 质量工程师”中选择一项练习，对照交付成果自查。进度随账号保存，点击已掌握可以撤销。</p><h3>收藏与下载</h3><p>点击书签即可收藏，收藏随账号保存。XLSX 可切换工作表预览，PDF、图片、文本和 CSV 也可在线查看。其他 Office 文件和 ZIP 请下载后打开。</p><h3>个人工作台</h3><p>登录后点击昵称，打开个人工作台。可继续阅读、重新下载、查看收藏更新、选择学习岗位或查看最近六次自评的变化。在记录设置中可暂停记录或清空本机历史。</p><h3>个人设置</h3><p>点击右上角昵称可修改显示名称和密码、查看收藏或退出登录。</p></div>',
     );
   }
   document.addEventListener("click", async (e) => {
@@ -1386,7 +1413,7 @@
         $("#menuToggle").click();
         $("#menuToggle").focus({ preventScroll: true });
       }
-      navigate(link.getAttribute("href"));
+      navigate(link.getAttribute("href"), link.hasAttribute("data-resume"));
     }
     if (e.target.closest("#printDetail")) window.print();
   });
@@ -1510,12 +1537,12 @@
   $("#helpButton").onclick = showHelp;
   $("#updateNotice").onclick = () => {
     showDialog(
-      '<div class="info-content"><h2 id="detailTitle">更新记录</h2><h3>2.8 · 搜索与配套资料</h3><p>可以直接搜索“来料不合格”“PPAP清单”等常用说法。打开资料后，可在同一面板查看相关方法和模板。</p><h3>2.7 · 访客浏览</h3><p>公开已发布资料的目录和摘要，筛选条件可逐个移除。关闭阅读面板可回到刚刚浏览的位置。</p><h3>2.6 · 成长中心与主题</h3><p>增加六项能力自评、历史记录和主题切换。</p><h3>2.5 · Excel 模板</h3><p>新增 22 份工作簿，包含填写示例、空白表单和使用说明。</p></div>',
+      '<div class="info-content"><h2 id="detailTitle">更新记录</h2><h3>2.9 · 个人工作台</h3><p>登录后点击昵称，进入个人工作台。可接着上次的位置阅读，查看下载记录、收藏更新和自评趋势，按岗位选择学习路线。</p><h3>2.8 · 搜索与配套资料</h3><p>可以直接搜索“来料不合格”“PPAP清单”等常用说法。打开资料后，可在同一面板查看相关方法和模板。</p><h3>2.7 · 访客浏览</h3><p>公开已发布资料的目录和摘要，筛选条件可逐个移除。关闭阅读面板可回到刚刚浏览的位置。</p><h3>2.6 · 成长中心与主题</h3><p>增加六项能力自评、历史记录和主题切换。</p><h3>2.5 · Excel 模板</h3><p>新增 22 份工作簿，包含填写示例、空白表单和使用说明。</p></div>',
     );
   };
   $("#privacyButton").onclick = () => {
     showDialog(
-      '<div class="info-content"><h2 id="detailTitle">隐私说明</h2><h3>浏览与搜索</h3><p>已发布资料的目录、摘要和标签公开展示。关键词在浏览器中匹配。分享带有筛选条件的地址时，网址会包含这些关键词和条件。</p><h3>个人设置</h3><p>主题和列表视图仅保存在当前浏览器。账号、收藏、案例掌握标记和已保存的自评记录保存在服务器，登录后可跨设备查看。</p><h3>管理记录</h3><p>可在成长中心导出自评、删除单条记录或清空全部自查数据。取消收藏可移除书签。会员注销账号会同时删除收藏和自查数据。</p></div>',
+      '<div class="info-content"><h2 id="detailTitle">隐私说明</h2><h3>浏览与搜索</h3><p>已发布资料的目录、摘要和标签公开展示。关键词在浏览器中匹配。分享带有筛选条件的地址时，网址会包含这些关键词和条件。</p><h3>个人工作台</h3><p>登录后，最近阅读和下载记录各保留最近 30 份资料，仅存于当前浏览器，按账号分开。记录包含资料编号、时间、版本或阅读位置。下载记录只代表发起下载，服务器仍累计资料下载次数。</p><p>在工作台的“记录设置”可暂停、恢复或清空记录。退出登录会保留本地记录，共用设备建议先清空。清除浏览器站点数据会同时移除本地记录、岗位偏好和收藏更新的已读标记。</p><h3>个人设置</h3><p>主题和列表视图仅保存在当前浏览器。账号、收藏、案例掌握标记和已保存的自评记录保存在服务器，登录后可跨设备查看。</p><h3>管理记录</h3><p>可在成长中心导出自评、删除单条记录或清空全部自查数据。取消收藏可移除书签。会员注销账号会同时删除收藏和自查数据。</p></div>',
     );
   };
   $("#retryCatalog").onclick = () => window.LibraryAccount.refresh();
@@ -1571,6 +1598,7 @@
   let generation = 0;
   window.loadLibrary = async () => {
     const current = ++generation;
+    desk.reset();
     center.reset();
     try {
       const member = signedIn();
@@ -1590,6 +1618,7 @@
       for (const item of items) item.search = makeIndex(item);
       saved.clear();
       favorites.ids.forEach((id) => saved.add(id));
+      if (member) desk.start(window.LibraryAccount.user.id, favorites.savedAt);
       renderAll();
     } catch (e) {
       if (generation !== current) return;
@@ -1605,6 +1634,7 @@
     if (wasPrivate) history.replaceState(null, "", "#home");
     if (discovery) resetState();
     generation++;
+    desk.reset();
     center.reset();
     clearTimeout(searchTimer);
     discovery = null;

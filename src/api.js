@@ -618,7 +618,7 @@ export async function api(request, env, ctx) {
   )
     fail(403, "请求来源验证失败，请刷新后重试。");
   if (path === "/api/health")
-    return json({ ok: true, version: "personal-library-2.8" });
+    return json({ ok: true, version: "personal-library-2.9" });
   if (path === "/api/catalog" && method === "GET")
     return json(await publicCatalog(db));
   if (path === "/api/auth/session" && method === "GET") {
@@ -863,11 +863,16 @@ export async function api(request, env, ctx) {
   if (path === "/api/favorites" && method === "GET") {
     const r = await db
       .prepare(
-        "SELECT f.resource_id FROM favorites f JOIN resources r ON r.id=f.resource_id WHERE f.user_id=? AND r.status='published'",
+        "SELECT f.resource_id,f.created_at FROM favorites f JOIN resources r ON r.id=f.resource_id WHERE f.user_id=? AND r.status='published'",
       )
       .bind(user.id)
       .all();
-    return json({ ids: r.results.map((x) => x.resource_id) });
+    return json({
+      ids: r.results.map((x) => x.resource_id),
+      savedAt: Object.fromEntries(
+        r.results.map((x) => [x.resource_id, x.created_at]),
+      ),
+    });
   }
   const fav = path.match(/^\/api\/favorites\/([^/]+)$/);
   if (fav && ["PUT", "DELETE"].includes(method)) {

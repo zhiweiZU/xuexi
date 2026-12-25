@@ -1,69 +1,11 @@
 // Optional browser regression suite. Run with Playwright and a local Chromium browser.
 // No network calls, database writes or real accounts are required.
 const assert = require("node:assert/strict");
-const path = require("node:path");
 const { chromium } = require("playwright");
-const { seeds } = require("../src/seed.js");
-const { toolPack } = require("../src/tool-pack.js");
-const {
-  discovery,
-  profileFor,
-  sanitizeProfile,
-} = require("../src/discovery.js");
-const items = [
-  ...seeds.map((x) => ({
-    ...x,
-    profile: profileFor(x.id),
-    featured: ["spc", "8d", "iatf", "pfmea"].includes(x.id),
-  })),
-  ...toolPack.map(({ key, roles, skill, tasks, title, code, text, tags }) => ({
-    id: "tool-" + key,
-    title,
-    code,
-    text,
-    tags,
-    kind: "模板",
-    steps: [],
-    profile: sanitizeProfile({
-      roles,
-      primarySkill: skill,
-      tasks,
-      tools: [key],
-    }),
-  })),
-];
-const root = "http://catalog.test/";
+const fixture = require("./catalog-fixture.cjs");
 async function check(browser, width, height) {
-  const p = await browser.newPage({
-    viewport: { width, height },
-    reducedMotion: "no-preference",
-  });
-  p.setDefaultTimeout(5000);
-  const errors = [];
-  p.on("pageerror", (e) => errors.push(e));
-  const data = {
-    "/api/auth/session": { user: { role: "member", displayName: "资料测试" } },
-    "/api/resources": { items, completed: [], discovery },
-    "/api/favorites": { ids: [] },
-    "/api/assessments": {
-      levels: {},
-      dates: {},
-      reviews: [],
-      total: 0,
-      next: null,
-    },
-  };
-  await p.route("**/*", (r) => {
-    const u = new URL(r.request().url());
-    if (u.origin + "/" !== root) return r.abort();
-    const f = u.pathname;
-    if (data[f]) return r.fulfill({ json: data[f] });
-    if (f.startsWith("/api/favorites/"))
-      return r.fulfill({ json: { ok: true } });
-    return r.fulfill({
-      path: path.join(__dirname, "..", "public", f === "/" ? "index.html" : f),
-    });
-  });
+  const { p, root, data, errors } = await fixture(browser, width, height);
+  const { items, discovery } = data["/api/resources"];
   await p.goto(root);
   await p.waitForSelector(".resource-title");
   const y = () => p.evaluate(() => scrollY);
@@ -101,7 +43,9 @@ async function check(browser, width, height) {
   await p.waitForSelector("#detailDialog", { state: "hidden" });
   await atRest();
   assert.equal(await y(), homeY, "return to featured reading");
-  assert(await featured.first().evaluate((el) => el === document.activeElement));
+  assert(
+    await featured.first().evaluate((el) => el === document.activeElement),
+  );
   await p.fill("#searchInput", "SPC");
   await p.waitForURL("**/#library?q=SPC");
   assert.equal(await y(), homeY, "typing in search");
@@ -248,7 +192,7 @@ async function check(browser, width, height) {
     );
   }
   assert.deepEqual(errors, []);
-  await p.close();
+  await p.context().close();
   console.log("Passed", width, height);
 }
 (async () => {

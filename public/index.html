@@ -21,14 +21,16 @@
     <script src="theme.js?v=2.6"></script>
     <script src="growth-center.js?v=2.6" defer></script>
     <script src="catalog-finder.js?v=2.8" defer></script>
-    <script src="catalog-site.js?v=2.8" defer></script>
+    <script src="personal-desk.js?v=2.9" defer></script>
+    <script src="catalog-site.js?v=2.9" defer></script>
     <link rel="stylesheet" href="library-v2.css?v=library-2.2" />
     <link rel="stylesheet" href="discovery.css?v=2.8" />
     <link rel="stylesheet" href="resource-cards.css?v=covers-1" />
     <link rel="stylesheet" href="theme.css?v=2.6" />
     <link rel="stylesheet" href="growth-center.css?v=2.6" />
     <link rel="stylesheet" href="catalog-reader.css?v=2.8" />
-    <script src="account.js?v=2.8" defer></script>
+    <link rel="stylesheet" href="personal-desk.css?v=2.9" />
+    <script src="account.js?v=2.9" defer></script>
   </head>
   <body>
     <a href="#library" class="skip-link">跳转到资料库</a>
@@ -445,9 +447,10 @@
     >
       <span data-icon="arrow-up"></span>
     </button>
-    <dialog id="studyDialog" aria-label="成长中心与岗位指南">
+    <dialog id="studyDialog" aria-label="个人工作台与成长中心">
       <div class="study-head">
         <nav aria-label="选择学习内容">
+          <a href="#desk" id="deskLink">工作台</a>
           <a href="#center" id="centerLink">我的成长</a>
           <a href="#growth" id="growthLink">案例练习</a>
           <a href="#matrix" id="matrixLink">岗位矩阵</a>
@@ -456,12 +459,13 @@
           type="button"
           class="icon-btn"
           id="closeStudy"
-          aria-label="关闭岗位指南"
+          aria-label="关闭工作台与成长中心"
         >
           <span data-icon="x"></span>
         </button>
       </div>
       <div class="study-body">
+        <section id="desk" aria-label="个人工作台" hidden></section>
         <section id="center" aria-label="我的成长" hidden></section>
         <section id="matrix" aria-labelledby="matrixTitle" hidden></section>
         <section id="growth" aria-labelledby="growthTitle" hidden></section>

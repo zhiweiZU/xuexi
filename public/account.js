@@ -170,6 +170,7 @@
     };
   }
   function profile() {
+    const updates = $("#accountButton")?.dataset.updates;
     show(
       '<div class="account-heading"><span class="eyebrow">MY ACCOUNT</span><h2 id="accountTitle">你好，' +
         esc(account.user.displayName) +
@@ -177,7 +178,9 @@
         esc(account.user.username) +
         " · " +
         (account.user.role === "admin" ? "站点管理员" : "注册会员") +
-        '</p></div><div class="account-actions"><button type="button" id="myCenter">成长中心</button><button type="button" id="myFavorites">我的收藏</button><button type="button" id="editProfile">修改昵称</button><button type="button" id="changePassword">修改密码</button>' +
+        '</p></div><div class="account-actions"><button type="button" id="myDesk">个人工作台' +
+        (updates ? " · " + esc(updates) + " 份收藏有更新" : "") +
+        '</button><button type="button" id="myCenter">成长中心</button><button type="button" id="myFavorites">我的收藏</button><button type="button" id="editProfile">修改昵称</button><button type="button" id="changePassword">修改密码</button>' +
         (account.user.role === "admin"
           ? '<a href="/admin.html">进入资料管理后台 ↗</a>'
           : "") +
@@ -187,6 +190,11 @@
           : "") +
         "</div>",
     );
+    $("#myDesk").onclick = () => {
+      dialog.close();
+      if ($("#deskLink")) $("#deskLink").click();
+      else location.href = "/#desk";
+    };
     $("#myCenter").onclick = () => {
       dialog.close();
       if ($("#centerLink")) $("#centerLink").click();
@@ -239,10 +247,14 @@
             '<button type="submit" class="primary-btn">确认注销账号</button></form>',
         );
         bindForm(async (data) => {
+          const owner = account.user.id;
           await request("/api/auth/account", {
             method: "DELETE",
             body: JSON.stringify(data),
           });
+          try {
+            localStorage.removeItem("qw-desk-v1:" + owner);
+          } catch {}
           account.user = null;
           update();
           window.lockLibrary?.();
