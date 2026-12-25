@@ -22,7 +22,8 @@
     <script src="growth-center.js?v=2.6" defer></script>
     <script src="catalog-finder.js?v=2.8" defer></script>
     <script src="personal-desk.js?v=2.9" defer></script>
-    <script src="catalog-site.js?v=2.9" defer></script>
+    <script src="catalog-search.js?v=2.10" defer></script>
+    <script src="catalog-site.js?v=2.10" defer></script>
     <link rel="stylesheet" href="library-v2.css?v=library-2.2" />
     <link rel="stylesheet" href="discovery.css?v=2.8" />
     <link rel="stylesheet" href="resource-cards.css?v=covers-1" />
@@ -30,6 +31,7 @@
     <link rel="stylesheet" href="growth-center.css?v=2.6" />
     <link rel="stylesheet" href="catalog-reader.css?v=2.8" />
     <link rel="stylesheet" href="personal-desk.css?v=2.9" />
+    <link rel="stylesheet" href="catalog-search.css?v=2.10" />
     <script src="account.js?v=2.9" defer></script>
   </head>
   <body>
@@ -147,10 +149,20 @@
           <p class="hero-sub">
             从体系条款到现场改善，一站查找实用资料、方法与模板。
           </p>
-          <form class="hero-search" id="searchForm" role="search">
+          <form
+            class="hero-search"
+            id="searchForm"
+            role="search"
+            aria-label="首页搜索"
+          >
             <span data-icon="search"></span>
             <input
               id="searchInput"
+              role="combobox"
+              aria-controls="searchOptions"
+              aria-autocomplete="list"
+              aria-expanded="false"
+              enterkeyhint="search"
               type="search"
               aria-label="搜索质量工程资料"
               placeholder="搜索客诉、8D、SPC…"
@@ -161,6 +173,30 @@
             ><button type="submit">
               搜索 <span data-icon="arrow-right"></span>
             </button>
+            <div id="searchPreview" hidden>
+              <div class="preview-head">
+                <span id="previewCount" role="status"></span>
+                <button
+                  type="button"
+                  id="previewClose"
+                  aria-label="关闭搜索预览"
+                >
+                  <span data-icon="x"></span>
+                </button>
+              </div>
+              <div
+                id="searchOptions"
+                role="listbox"
+                aria-label="匹配资料"
+              ></div>
+              <p id="previewHint" hidden>
+                试试更短的关键词，例如“客诉”或“抽检”。
+              </p>
+              <button id="previewExpand" type="button" hidden></button>
+              <button id="previewAll" type="submit">
+                <span></span><span data-icon="arrow-right"></span>
+              </button>
+            </div>
           </form>
           <div class="hot-search">
             <span>常用搜索</span>
@@ -250,6 +286,31 @@
               ></div>
             </div>
             <div class="refine-row">
+              <form
+                id="librarySearch"
+                role="search"
+                aria-label="在资料列表中搜索"
+              >
+                <span data-icon="search"></span>
+                <input
+                  type="search"
+                  id="libraryQuery"
+                  maxlength="100"
+                  aria-label="在当前筛选中搜索"
+                  aria-controls="libraryGrid"
+                  placeholder="搜索资料、工具或模板"
+                  autocomplete="off"
+                  enterkeyhint="search"
+                />
+                <button
+                  type="button"
+                  data-clear="q"
+                  aria-label="仅清除关键词"
+                  hidden
+                >
+                  <span data-icon="x"></span>
+                </button>
+              </form>
               <select id="roleSelect" aria-label="按岗位筛选"></select>
               <select id="taskSelect" aria-label="按工作场景筛选"></select>
               <select id="kindSelect" aria-label="按资料类型筛选"></select>
@@ -344,6 +405,12 @@
                 <span data-icon="search"></span>
                 <h3>暂时没有找到资料</h3>
                 <p id="emptyMessage">试试其他关键词，或清除筛选条件。</p>
+                <button
+                  type="button"
+                  class="primary-btn"
+                  id="emptyExpand"
+                  hidden
+                ></button>
                 <button type="button" class="primary-btn" id="emptyReset">
                   浏览全部资料
                 </button>

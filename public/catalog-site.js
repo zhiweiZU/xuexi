@@ -115,7 +115,7 @@
   const pageSize = 8;
   const dialog = $("#detailDialog");
   const study = $("#studyDialog");
-  let toastTimer, searchTimer;
+  let toastTimer;
   const signedIn = () => Boolean(window.LibraryAccount?.user);
   // Only explicit navigation may move the page. A dialog owns its own scroll.
   history.scrollRestoration = "manual";
@@ -461,10 +461,11 @@
     <p>${esc(role.focus)}</p><div class="role-tools"><b>核心能力</b><p>${esc(role.abilities)}</p></div>${groups}<div id="roleTip" hidden></div></div>`;
   }
 
-  function showFilters(matches) {
-    const pool = matchingItems({ ignoreSkill: true, ignoreTool: true }).filter(
-      (x) => state.kind === "全部" || x.kind === state.kind,
-    );
+  function showFilters(matches, hits) {
+    const pool = matchingItems(hits, {
+      ignoreSkill: true,
+      ignoreTool: true,
+    }).filter((x) => state.kind === "全部" || x.kind === state.kind);
     function options(key, current, all, source) {
       return (
         `<option value="">${all}</option>` +
@@ -489,7 +490,7 @@
     $(".matrix-link").href = state.role
       ? "#matrix?role=" + state.role
       : "#matrix";
-    const topicPool = matchingItems({ ignoreTopic: true }).filter(
+    const topicPool = matchingItems(hits, { ignoreTopic: true }).filter(
       (x) => state.kind === "全部" || x.kind === state.kind,
     );
     function optionsWithCounts(key, labels, all, source, test) {
@@ -664,16 +665,11 @@
       ) || tools.find((t) => normal(t.label).startsWith(term))
     );
   }
-  function matchingItems({
-    ignoreSkill = false,
-    ignoreTool = false,
-    ignoreTopic = false,
-  } = {}) {
-    const words = catalogFinder
-      .words(searchPhrase())
-      .map(normal)
-      .filter(Boolean);
-    return items.filter(
+  function matchingItems(
+    hits,
+    { ignoreSkill = false, ignoreTool = false, ignoreTopic = false } = {},
+  ) {
+    return hits.filter(
       (x) =>
         (ignoreTopic ||
           state.topic === "全部" ||
@@ -682,8 +678,7 @@
         (!state.role || x.profile.roles.includes(state.role)) &&
         (!state.task || x.profile.tasks.includes(state.task)) &&
         (ignoreSkill || !state.skill || related(x, "skills", state.skill)) &&
-        (ignoreTool || !state.tool || related(x, "tools", state.tool)) &&
-        match(x, words),
+        (ignoreTool || !state.tool || related(x, "tools", state.tool)),
     );
   }
   function filtered(matches) {
@@ -727,7 +722,6 @@
   });
   function showConditions(count) {
     const conditions = [
-      ["q", state.q],
       ["role", choice("roles", state.role)?.label],
       ["task", choice("tasks", state.task)?.label],
       ["kind", state.kind !== "全部" && state.kind],
@@ -737,7 +731,7 @@
       ["savedOnly", state.savedOnly && "我的收藏"],
     ].filter(([, label]) => label);
     $("#resultCount").innerHTML =
-      (conditions.length ? "" : "全部资料 · ") +
+      (conditions.length || state.q ? "" : "全部资料 · ") +
       "共 <strong>" +
       count +
       "</strong> 份";
@@ -767,7 +761,6 @@
   $("#activeFilters").addEventListener("click", (event) => {
     const button = event.target.closest("[data-clear]");
     if (!button) return;
-    clearTimeout(searchTimer);
     const key = button.dataset.clear;
     state[key] =
       key === "savedOnly"
@@ -775,7 +768,6 @@
         : ["topic", "kind"].includes(key)
           ? "全部"
           : "";
-    if (key === "q") $("#searchInput").value = "";
     state.page = 1;
     render();
     writeState();
@@ -784,8 +776,13 @@
     });
   });
   function render(append = false) {
-    const matches = matchingItems();
-    showFilters(matches);
+    const words = catalogFinder
+      .words(searchPhrase())
+      .map(normal)
+      .filter(Boolean);
+    const hits = words.length ? items.filter((x) => match(x, words)) : items;
+    const matches = matchingItems(hits);
+    showFilters(matches, hits);
     const list = filtered(matches),
       pages = Math.max(1, Math.ceil(list.length / pageSize));
     state.page = Math.min(Math.max(1, state.page), pages);
@@ -812,14 +809,13 @@
         "beforeend",
         '<span class="no-material">当前条件下暂无配套文件，可先查看这项能力的现场练习。</span>',
       );
+    const allCount = state.q ? hits.length : 0;
+    search.sync(state.q, list, allCount);
     $("#emptyMessage").textContent =
-      state.savedOnly && saved.size === 0
-        ? "点击资料旁的书签，将常用资料收藏到这里。"
-        : state.q &&
-            items.some((x) =>
-              match(x, catalogFinder.words(searchPhrase()).map(normal)),
-            )
-          ? "其他分类里有匹配资料，试试移除上方的一项筛选条件。"
+      state.q && allCount
+        ? "其他资料中有匹配项，可保留关键词并移除筛选。"
+        : state.savedOnly && saved.size === 0
+          ? "点击资料旁的书签，将常用资料收藏到这里。"
           : state.q
             ? "试试更短的关键词，例如来料抽检、客诉或 PPAP。"
             : "试试移除上方的一项筛选条件。";
@@ -888,7 +884,6 @@
       target.scrollIntoView({ behavior: "instant", block: "start" });
   }
   function resetState() {
-    clearTimeout(searchTimer);
     Object.assign(state, {
       q: "",
       kind: "全部",
@@ -901,7 +896,6 @@
       page: 1,
       sort: "recommended",
     });
-    $("#searchInput").value = "";
   }
   function reset() {
     resetState();
@@ -1098,7 +1092,6 @@
     );
   }
   function navigate(hash, resume = false) {
-    clearTimeout(searchTimer);
     const layer = hash.startsWith("#resource=")
       ? "detail"
       : /^#(matrix|growth|center|desk)(?:[?]|$)/.test(hash)
@@ -1261,7 +1254,7 @@
     if (rolePicker && matrix) $("#studyRole").focus({ preventScroll: true });
   }
   function route(initial = false, restoring = false, resume = false) {
-    clearTimeout(searchTimer);
+    search.close();
     const raw = location.hash || "#home";
     const y = restoring ? history.state?.y : undefined;
     let h;
@@ -1315,7 +1308,7 @@
       if (!kinds.includes(state.kind)) state.kind = "全部";
     } else if (h.startsWith("#library")) {
       const p = new URLSearchParams(raw.split("?")[1] || "");
-      state.q = (p.get("q") || "").slice(0, 100);
+      state.q = (p.get("q") || "").slice(0, 100).trim();
       state.role = choice("roles", p.get("role"))?.id || "";
       state.task = choice("tasks", p.get("task"))?.id || "";
       state.skill = choice("skills", p.get("skill"))?.id || "";
@@ -1329,7 +1322,6 @@
         ["name", "type", "latest", "downloads"].includes(p.get("sort"))
           ? p.get("sort")
           : "recommended";
-      $("#searchInput").value = state.q;
     } else return;
     if (discovery) {
       render();
@@ -1340,7 +1332,7 @@
   }
   function showHelp() {
     showDialog(
-      '<div class="info-content"><div class="detail-category">PERSONAL LIBRARY / GUIDE</div><h2 id="detailTitle">欢迎来到我的资料库</h2><h3>访客与会员</h3><p>无需登录即可搜索、筛选和查看已发布资料的摘要与配套资料。登录后可阅读全文、预览支持的附件并下载。用户名用于登录，昵称用于展示。忘记密码时可联系站长协助重置。</p><h3>找到你需要的内容</h3><p>首页可选工作场景，或搜索“客诉”“漏检”“量具不准”。选择岗位就能筛选资料，点击岗位指南可查看核心能力、常用工具和六个岗位的学习重点。资料库可按岗位、能力、工具、分类和主题组合筛选，支持多种排序和两种视图。点击已选条件上的 × 可单独移除条件。按 / 可聚焦搜索框。</p><h3>成长中心</h3><p>在“我的成长”中评估六项能力，保存后可查看历史、导出和清空记录。用右上角的调色盘切换配色、明暗及卡片风格。</p><p>在“质检员 → 质量工程师”中选择一项练习，对照交付成果自查。进度随账号保存，点击已掌握可以撤销。</p><h3>收藏与下载</h3><p>点击书签即可收藏，收藏随账号保存。XLSX 可切换工作表预览，PDF、图片、文本和 CSV 也可在线查看。其他 Office 文件和 ZIP 请下载后打开。</p><h3>个人工作台</h3><p>登录后点击昵称，打开个人工作台。可继续阅读、重新下载、查看收藏更新、选择学习岗位或查看最近六次自评的变化。在记录设置中可暂停记录或清空本机历史。</p><h3>个人设置</h3><p>点击右上角昵称可修改显示名称和密码、查看收藏或退出登录。</p></div>',
+      '<div class="info-content"><div class="detail-category">PERSONAL LIBRARY / GUIDE</div><h2 id="detailTitle">欢迎来到我的资料库</h2><h3>访客与会员</h3><p>无需登录即可搜索、筛选和查看已发布资料的摘要与配套资料。登录后可阅读全文、预览支持的附件并下载。用户名用于登录，昵称用于展示。忘记密码时可联系站长协助重置。</p><h3>找到你需要的内容</h3><p>首页可选工作场景，或搜索“客诉”“漏检”“量具不准”。选择岗位就能筛选资料，点击岗位指南可查看核心能力、常用工具和六个岗位的学习重点。资料库可按岗位、能力、工具、分类和主题组合筛选，支持多种排序和两种视图。点击已选条件上的 × 可单独移除条件。首页输入关键词后可预览前四份资料，方向键选择，回车打开，Esc 收起。资料库筛选栏也能直接修改关键词。按 / 可聚焦就近的搜索框。</p><h3>成长中心</h3><p>在“我的成长”中评估六项能力，保存后可查看历史、导出和清空记录。用右上角的调色盘切换配色、明暗及卡片风格。</p><p>在“质检员 → 质量工程师”中选择一项练习，对照交付成果自查。进度随账号保存，点击已掌握可以撤销。</p><h3>收藏与下载</h3><p>点击书签即可收藏，收藏随账号保存。XLSX 可切换工作表预览，PDF、图片、文本和 CSV 也可在线查看。其他 Office 文件和 ZIP 请下载后打开。</p><h3>个人工作台</h3><p>登录后点击昵称，打开个人工作台。可继续阅读、重新下载、查看收藏更新、选择学习岗位或查看最近六次自评的变化。在记录设置中可暂停记录或清空本机历史。</p><h3>个人设置</h3><p>点击右上角昵称可修改显示名称和密码、查看收藏或退出登录。</p></div>',
     );
   }
   document.addEventListener("click", async (e) => {
@@ -1374,7 +1366,7 @@
     }
     const query = e.target.closest("[data-query]");
     if (query) {
-      navigate("#library?q=" + encodeURIComponent(query.dataset.query));
+      search.quick(query.dataset.query);
       return;
     }
     const copy = e.target.closest("[data-copy]");
@@ -1431,8 +1423,6 @@
     if (e.key === "Escape" && extraFilters.open) finishFilter();
   });
   function selectFilter(key, value) {
-    clearTimeout(searchTimer);
-    state.q = $("#searchInput").value.trim();
     state[key] = value;
     // Keep independent choices until explicitly removed with their chip.
     state.page = 1;
@@ -1450,30 +1440,29 @@
       .children[shown]?.querySelector(".resource-title")
       ?.focus({ preventScroll: true });
   };
-  $("#searchInput").addEventListener("input", () => {
+  function applyQuery(term, expand = false) {
     if (!discovery) return;
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => {
-      state.q = $("#searchInput").value.trim();
-      state.page = 1;
-      render();
-      writeState();
-    }, 130);
-  });
-  $("#searchForm").addEventListener("submit", (e) => {
-    e.preventDefault();
-    clearTimeout(searchTimer);
-    if (!discovery) {
-      navigate(
-        "#library?q=" + encodeURIComponent($("#searchInput").value.trim()),
-      );
-      return;
+    if (expand) {
+      const sort = state.sort;
+      resetState();
+      state.sort = sort;
     }
-    state.q = $("#searchInput").value.trim();
+    state.q = term;
     state.page = 1;
     render();
     writeState();
-    revealLibrary();
+  }
+  const search = window.createCatalogSearch({
+    esc,
+    icon,
+    apply: applyQuery,
+    openItem: (id) => navigate("#resource=" + encodeURIComponent(id)),
+    submit: (term) => {
+      if (!discovery) return navigate("#library?q=" + encodeURIComponent(term));
+      applyQuery(term);
+      $("#resultCount").focus({ preventScroll: true });
+      revealLibrary();
+    },
   });
   $("#sortSelect").addEventListener("change", (e) => {
     state.sort = e.target.value;
@@ -1521,11 +1510,7 @@
       !document.activeElement.isContentEditable
     ) {
       e.preventDefault();
-      $("#searchInput").focus({ preventScroll: true });
-      $("#searchInput").scrollIntoView({
-        block: "nearest",
-        behavior: "instant",
-      });
+      search.focus();
     }
     if (e.key === "Escape" && !$("dialog[open]") && !$("#mobileNav").hidden) {
       $("#menuToggle").click();
@@ -1537,7 +1522,7 @@
   $("#helpButton").onclick = showHelp;
   $("#updateNotice").onclick = () => {
     showDialog(
-      '<div class="info-content"><h2 id="detailTitle">更新记录</h2><h3>2.9 · 个人工作台</h3><p>登录后点击昵称，进入个人工作台。可接着上次的位置阅读，查看下载记录、收藏更新和自评趋势，按岗位选择学习路线。</p><h3>2.8 · 搜索与配套资料</h3><p>可以直接搜索“来料不合格”“PPAP清单”等常用说法。打开资料后，可在同一面板查看相关方法和模板。</p><h3>2.7 · 访客浏览</h3><p>公开已发布资料的目录和摘要，筛选条件可逐个移除。关闭阅读面板可回到刚刚浏览的位置。</p><h3>2.6 · 成长中心与主题</h3><p>增加六项能力自评、历史记录和主题切换。</p><h3>2.5 · Excel 模板</h3><p>新增 22 份工作簿，包含填写示例、空白表单和使用说明。</p></div>',
+      '<div class="info-content"><h2 id="detailTitle">更新记录</h2><h3>2.10 · 搜索预览与列表搜索</h3><p>首页输入关键词可直接预览匹配资料。浏览列表时，可在筛选栏修改关键词，保留已选条件。没有结果时，可保留关键词扩大查找范围。</p><h3>2.9 · 个人工作台</h3><p>登录后点击昵称，进入个人工作台。可接着上次的位置阅读，查看下载记录、收藏更新和自评趋势，按岗位选择学习路线。</p><h3>2.8 · 搜索与配套资料</h3><p>可以直接搜索“来料不合格”“PPAP清单”等常用说法。打开资料后，可在同一面板查看相关方法和模板。</p><h3>2.7 · 访客浏览</h3><p>公开已发布资料的目录和摘要，筛选条件可逐个移除。关闭阅读面板可回到刚刚浏览的位置。</p><h3>2.6 · 成长中心与主题</h3><p>增加六项能力自评、历史记录和主题切换。</p><h3>2.5 · Excel 模板</h3><p>新增 22 份工作簿，包含填写示例、空白表单和使用说明。</p></div>',
     );
   };
   $("#privacyButton").onclick = () => {
@@ -1593,11 +1578,13 @@
     $("#library").hidden = false;
     render();
     route(true);
+    search.resume();
     hydrate();
   }
   let generation = 0;
   window.loadLibrary = async () => {
     const current = ++generation;
+    search.close();
     desk.reset();
     center.reset();
     try {
@@ -1632,11 +1619,13 @@
     const wasPrivate = discovery && needsAccount(previousPage);
     toggleConditions(false);
     if (wasPrivate) history.replaceState(null, "", "#home");
-    if (discovery) resetState();
+    if (discovery || !reload) {
+      resetState();
+      search.reset();
+    }
     generation++;
     desk.reset();
     center.reset();
-    clearTimeout(searchTimer);
     discovery = null;
     completed.clear();
     if (dialog.open) dialog.close();

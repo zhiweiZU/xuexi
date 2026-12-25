@@ -1,0 +1,249 @@
+/* The preview overlays the page so the featured cards stay at their original position. */
+#home .hero:has(#searchPreview:not([hidden])) {
+  overflow: visible;
+}
+#searchForm {
+  position: relative;
+}
+#searchPreview {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 14;
+  padding: 5px 8px 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow:
+    0 14px 44px #0a242934,
+    0 2px 6px #0a242910;
+  font-size: 15px;
+  text-align: left;
+  line-height: 1.5;
+}
+#searchPreview .preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 0 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+#home #searchPreview button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  height: auto;
+  background: none;
+  color: var(--accent);
+  border-radius: 8px;
+  font-size: 14px;
+  padding: 5px 10px;
+  font-weight: 600;
+  white-space: normal;
+}
+#home #searchPreview #previewClose {
+  width: 40px;
+  min-height: 38px;
+  color: var(--muted);
+}
+#home #searchPreview button:hover,
+#home #searchPreview button:focus-visible {
+  background: var(--tint);
+  color: var(--accent);
+}
+#home #searchPreview #previewAll {
+  background: var(--tint);
+  width: 100%;
+  margin-top: 6px;
+}
+#home #searchPreview #previewAll:hover {
+  color: var(--accent-hover);
+  background: color-mix(in srgb, var(--accent) 15%, var(--surface));
+}
+#home #searchPreview #previewExpand {
+  width: 100%;
+  margin-top: 4px;
+}
+#searchPreview button svg {
+  width: 17px;
+  height: 17px;
+}
+#searchOptions [role="option"] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+#searchOptions [role="option"]:hover,
+#searchOptions [aria-selected="true"] {
+  background: var(--paper);
+  color: var(--accent);
+}
+#searchOptions [aria-selected="true"] {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+#searchOptions .preview-symbol {
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  background: var(--tint);
+  width: 34px;
+  height: 34px;
+}
+#searchOptions .preview-symbol[data-kind="模板"] {
+  background: color-mix(in srgb, #478ce8 12%, var(--surface));
+  color: color-mix(in srgb, #478ce8 65%, var(--ink));
+}
+#searchOptions svg {
+  width: 18px;
+  height: 18px;
+}
+#searchOptions [role="option"] > svg,
+#searchOptions small {
+  color: var(--muted);
+}
+#searchOptions small {
+  white-space: nowrap;
+  font-size: 13px;
+}
+#searchOptions .preview-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#previewHint {
+  margin: 0;
+  padding: 10px 12px 17px;
+  font-size: 14px;
+}
+#library .refine-row {
+  grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
+}
+#librarySearch {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--muted);
+  height: 42px;
+}
+#librarySearch:focus-within {
+  background: var(--surface);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--tint);
+  color: var(--accent);
+}
+#librarySearch input {
+  padding: 0;
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  outline: none;
+  font-size: 15px;
+  height: 100%;
+  background: transparent;
+  color: var(--ink);
+  text-overflow: ellipsis;
+}
+#librarySearch input::-webkit-search-cancel-button {
+  display: none;
+}
+#librarySearch input::placeholder {
+  color: var(--muted);
+}
+#librarySearch svg {
+  width: 18px;
+  height: 18px;
+}
+#librarySearch button {
+  padding: 0;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 100%;
+  flex: none;
+  color: var(--muted);
+}
+#librarySearch button:hover {
+  color: var(--accent);
+}
+#emptyExpand {
+  max-width: 100%;
+  white-space: normal;
+  min-height: 44px;
+  height: auto;
+}
+@media (max-width: 940px) {
+  #library .refine-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #librarySearch {
+    grid-column: 1/-1;
+    height: 44px;
+  }
+  #librarySearch input {
+    font-size: 16px;
+  }
+  #librarySearch button {
+    width: 44px;
+  }
+}
+@media (max-width: 740px) {
+  #library .refine-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #searchPreview {
+    font-size: 14px;
+    padding: 3px 6px 6px;
+    border-radius: 11px;
+  }
+  #searchOptions [role="option"] {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px;
+    min-height: 48px;
+    padding: 7px;
+  }
+  #searchOptions [role="option"] > svg {
+    display: none;
+  }
+  #searchOptions small {
+    font-size: 12px;
+  }
+  #searchOptions .preview-symbol {
+    width: 29px;
+    height: 32px;
+  }
+  #searchPreview .preview-head {
+    padding-left: 8px;
+  }
+  #home #searchPreview #previewClose {
+    min-height: 40px;
+  }
+  #home #searchPreview #previewAll {
+    margin-top: 4px;
+  }
+}
+@media (max-width: 370px) {
+  #searchOptions [role="option"] {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  #searchOptions .preview-symbol {
+    display: none;
+  }
+}

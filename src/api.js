@@ -618,7 +618,7 @@ export async function api(request, env, ctx) {
   )
     fail(403, "请求来源验证失败，请刷新后重试。");
   if (path === "/api/health")
-    return json({ ok: true, version: "personal-library-2.9" });
+    return json({ ok: true, version: "personal-library-2.10" });
   if (path === "/api/catalog" && method === "GET")
     return json(await publicCatalog(db));
   if (path === "/api/auth/session" && method === "GET") {
