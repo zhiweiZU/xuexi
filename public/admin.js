@@ -16,7 +16,8 @@
   const groupLabels = {
     roles: "适用岗位",
     tasks: "工作场景",
-    skills: "成长能力",
+    skills: "辅助能力",
+    tools: "关联工具",
   };
   let discovery;
   let tab = "resources",
@@ -121,6 +122,11 @@
                   ? esc(x.fileName) + " · " + size(x.fileSize)
                   : "纯文字资料") +
                 (x.featured ? " · 精选" : "") +
+                "</small><small>" +
+                esc(
+                  discovery.skills.find((s) => s.id === x.profile.primarySkill)
+                    ?.label || "待归类",
+                ) +
                 "</small></td><td>" +
                 esc(x.kind) +
                 "<small>v" +
@@ -273,29 +279,52 @@
     form.elements.content.value = x?.content || "";
     form.elements.tags.value = x?.tags.join(", ") || "";
     form.elements.aliases.value = x?.profile.aliases.join("、") || "";
-    $("#assignmentFields").innerHTML = Object.entries(groupLabels)
-      .map(
-        ([key, label]) =>
-          "<fieldset><legend>" +
-          label +
-          "</legend><div>" +
-          discovery[key]
-            .map(
-              (opt) =>
-                '<label><input type="checkbox" name="' +
-                key +
-                '" value="' +
-                esc(opt.id) +
-                '" ' +
-                (x?.profile[key].includes(opt.id) ? "checked" : "") +
-                ">" +
-                esc(opt.label) +
-                "</label>",
-            )
-            .join("") +
-          "</div></fieldset>",
-      )
-      .join("");
+    const checks = (key, options, selected) =>
+      "<div>" +
+      options
+        .map(
+          (opt) =>
+            `<label><input type="checkbox" name="${key}" value="${esc(opt.id)}" ${selected.includes(opt.id) ? "checked" : ""}>${esc(opt.label)}</label>`,
+        )
+        .join("") +
+      "</div>";
+    const group = (key) =>
+      `<fieldset><legend>${groupLabels[key]}</legend>${checks(key, discovery[key], x?.profile[key] || [])}</fieldset>`;
+    const main = x?.profile.primarySkill || "";
+    const extra = (x?.profile.skills || []).filter((id) => id !== main);
+    const tools = x?.profile.tools || [];
+    $("#assignmentFields").innerHTML = `${group("roles")}
+      <label>主要能力<select name="primarySkill"><option value="">选择主要能力</option>${discovery.skills.map((s) => `<option value="${s.id}">${esc(s.label)} · ${esc(s.goal)}</option>`).join("")}</select></label>
+      <details class="secondary-skills" ${extra.length ? "open" : ""}><summary>辅助能力（选填）</summary>
+        <fieldset>${checks("skills", discovery.skills, extra)}</fieldset></details>
+      <fieldset class="tools-field"><legend>关联工具 <small>只选正文或附件直接用到的工具</small></legend>
+        ${discovery.skills
+          .map((s) => {
+            const opts = discovery.tools.filter((t) => t.skill === s.id);
+            return `<details data-family="${s.id}"><summary>${esc(s.label)}<span></span></summary>${checks("tools", opts, tools)}</details>`;
+          })
+          .join("")}</fieldset>
+      ${group("tasks")}`;
+    form.elements.primarySkill.value = main;
+    const syncTools = (expand) => {
+      const primary = form.elements.primarySkill.value;
+      for (const input of form.querySelectorAll("[name=skills]")) {
+        input.disabled = input.value === primary;
+        input.parentElement.hidden = input.disabled;
+        if (input.disabled) input.checked = false;
+      }
+      for (const family of form.querySelectorAll("[data-family]")) {
+        const chosen = [...family.querySelectorAll("input:checked")].map(
+          (i) => i.parentElement.textContent,
+        );
+        family.querySelector("summary span").textContent = chosen.join("、");
+        if (expand)
+          family.open = family.dataset.family === primary || chosen.length > 0;
+      }
+    };
+    syncTools(true);
+    $("#assignmentFields").onchange = (e) =>
+      syncTools(e.target.name === "primarySkill");
     form.elements.status.value = x?.status || "draft";
     form.elements.featured.checked = !!x?.featured;
     $("#currentFile").textContent = x?.fileName
@@ -315,6 +344,18 @@
       values = Object.fromEntries(fields),
       file = form.elements.file.files[0],
       button = $("#saveResource");
+    if (
+      !values.primarySkill &&
+      (values.status === "published" || fields.has("skills"))
+    ) {
+      $(".editor-discovery").open = true;
+      form.elements.primarySkill.focus();
+      $("#editorError").hidden = false;
+      $("#editorError").textContent =
+        "发布资料或添加辅助能力前，请选择一项主要能力。";
+      toast($("#editorError").textContent);
+      return;
+    }
     if (file && file.size > 10 * 1024 * 1024) {
       $("#editorError").hidden = false;
       $("#editorError").textContent = "单份文件最多 10 MB。";
@@ -333,7 +374,9 @@
         profile: {
           roles: fields.getAll("roles"),
           tasks: fields.getAll("tasks"),
+          primarySkill: values.primarySkill,
           skills: fields.getAll("skills"),
+          tools: fields.getAll("tools"),
           aliases: values.aliases,
         },
         status: values.status,
@@ -402,6 +445,18 @@
     try {
       const status = e.target.closest("[data-status]");
       if (status) {
+        if (
+          status.dataset.value === "published" &&
+          !items.find((x) => x.id === status.dataset.status)?.profile
+            .primarySkill
+        ) {
+          openEditor(status.dataset.status);
+          $("#resourceForm").elements.status.value = "published";
+          $(".editor-discovery").open = true;
+          $("#resourceForm").elements.primarySkill.focus();
+          toast("发布前，请选择一项主要能力。 ");
+          return;
+        }
         await api("/api/admin/resources/" + status.dataset.status, {
           method: "PATCH",
           body: JSON.stringify({ status: status.dataset.value }),

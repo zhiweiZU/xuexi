@@ -86,6 +86,8 @@
     topic: "全部",
     role: "",
     task: "",
+    skill: "",
+    tool: "",
     savedOnly: false,
     page: 1,
     sort: "recommended",
@@ -98,6 +100,7 @@
     "方法卡",
     "现场审核",
     "模板",
+    "案例分析",
     "其他资料",
   ];
   const topics = [
@@ -235,8 +238,13 @@
       .replace(/[\s-]+/g, "");
   }
   function makeIndex(x) {
-    const names = ["roles", "tasks", "skills"].flatMap((k) =>
-      assigned(x, k).flatMap((o) => [o.code, o.label]),
+    const names = ["roles", "tasks", "skills", "tools"].flatMap((k) =>
+      assigned(x, k).flatMap((o) => [
+        o.code,
+        k === "tools" && o.id === "standards" ? null : o.label,
+        o.title,
+        ...(o.aliases || []),
+      ]),
     );
     return [
       x.title,
@@ -267,13 +275,154 @@
         (x.kind === "模板" ? 0 : 1);
       return score(a) - score(b);
     }
+    if (state.skill) {
+      const delta =
+        Number(b.profile.primarySkill === state.skill) -
+        Number(a.profile.primarySkill === state.skill);
+      if (delta) return delta;
+    }
     if (state.role) {
-      const priority = (x) => (x.profile.roles[0] === state.role ? 0 : 1);
+      const ranking = choice("roles", state.role)?.priority || [];
+      const priority = (x) => {
+        const idx = ranking.findIndex((t) => related(x, "tools", t));
+        return idx < 0 ? ranking.length : idx;
+      };
       return priority(a) - priority(b);
     }
     return 0;
   }
+  const levels = [
+    null,
+    ["○", "了解与配合"],
+    ["◐", "工作中应用"],
+    ["●", "核心掌握"],
+  ];
+  const related = (item, key, id) => item.profile[key]?.includes(id);
+  const countFor = (key, id, pool = items) =>
+    pool.filter((x) => related(x, key, id)).length;
+  function showMatrix(params) {
+    const roles = choices("roles"),
+      skills = choices("skills");
+    const active =
+      params.get("skill") === "all"
+        ? null
+        : choice("skills", params.get("skill")) || skills[0];
+    const role = choice("roles", params.get("role"));
+    const panel = $("#matrix");
+    const legend = [3, 2, 1]
+      .map(
+        (n) =>
+          `<span><b class="level-${n}">${levels[n][0]}</b> ${levels[n][1]}</span>`,
+      )
+      .join("");
+    const nav = [...skills, { id: "all", label: "全部工具" }]
+      .map(
+        (s) =>
+          `<a href="#matrix?skill=${s.id}${role ? "&role=" + role.id : ""}" ${(active?.id || "all") === s.id ? 'aria-current="page"' : ""}>${esc(s.label)}</a>`,
+      )
+      .join("");
+    function row(t) {
+      const count = countFor("tools", t.id);
+      return `<tr><th scope="row"><b>${esc(t.label)}</b>${count ? `<a href="#library?tool=${t.id}" aria-label="查看${esc(t.label)}的 ${count} 份资料">${count} 份资料 ${icon("chevron-right")}</a>` : ""}</th>
+        <td class="use-cell">${esc(t.use)}</td>
+        ${roles
+          .map((r) => {
+            const n = t.levels[r.id];
+            return `<td class="rating level-${n} ${role === r ? "emphasis" : ""}" title="${esc(r.title)} · ${levels[n][1]}"><small>${esc(r.code)}</small><span aria-hidden="true">${levels[n][0]}</span><span class="sr-only">${levels[n][1]}</span></td>`;
+          })
+          .join("")}</tr>`;
+    }
+    panel.innerHTML = `<div class="section-heading"><div class="heading-title"><span class="section-symbol">${icon("grid")}</span><h2 id="matrixTitle">岗位能力矩阵</h2></div>
+      <a class="text-link" href="${role ? "#library?role=" + role.id : "#home"}">${role ? "返回岗位" : "收起"} ${icon("arrow-up")}</a></div>
+      <div class="matrix-box"><nav class="matrix-tabs" aria-label="按能力查看工具">${nav}</nav>
+      <div class="matrix-key"><div>${legend}</div><span>学习优先级供参考，请结合实际岗位职责调整。</span></div>
+      <table aria-label="各岗位工具学习优先级"><thead><tr><th scope="col">工具方法</th><th scope="col">什么时候用</th>
+      ${roles.map((r) => `<th scope="col" class="${role === r ? "emphasis" : ""}">${countFor("roles", r.id) ? `<a href="#library?role=${r.id}" title="${esc(r.title)}">${esc(r.code)}</a>` : esc(r.code)}</th>`).join("")}</tr></thead>
+      ${(active ? [active] : skills)
+        .map(
+          (
+            s,
+          ) => `<tbody><tr class="skill-band"><th colspan="8" scope="rowgroup"><div>${esc(s.label)} · ${esc(s.goal)}<a href="#growth?skill=${s.id}">练习这项能力 ${icon("arrow-right")}</a></div></th></tr>
+      ${choices("tools")
+        .filter((t) => t.skill === s.id)
+        .map(row)
+        .join("")}</tbody>`,
+        )
+        .join("")}</table></div>`;
+    panel.hidden = false;
+    lastRoute = location.hash;
+    navActive("growth");
+    requestAnimationFrame(() => panel.scrollIntoView({ block: "start" }));
+  }
+
+  function showGuide() {
+    const role = choice("roles", state.role),
+      guide = $("#roleGuide");
+    const pool = matchingItems({ ignoreSkill: true, ignoreTool: true }).filter(
+      (x) => state.kind === "全部" || x.kind === state.kind,
+    );
+    guide.hidden = !role;
+    if (role) {
+      const suggested = role.priority
+        .map((id) => choice("tools", id))
+        .filter(Boolean);
+      const groups = [3, 2]
+        .map((n) => {
+          const tools = suggested.filter((t) => t.levels[role.id] === n);
+          if (!tools.length) return "";
+          return `<div class="role-tools"><b>${levels[n][1]}</b><div>${tools
+            .map((t) => {
+              const count = countFor("tools", t.id, pool);
+              return count
+                ? `<button type="button" data-tool="${t.id}" aria-pressed="${state.tool === t.id}">${esc(t.label)} <small>${count}</small></button>`
+                : `<button type="button" class="explain-tool" data-explain="${t.id}" aria-expanded="false" aria-controls="roleTip">${esc(t.label)}</button>`;
+            })
+            .join("")}</div></div>`;
+        })
+        .join("");
+      guide.innerHTML = `<div class="role-head"><h3><span>${esc(role.code)}</span>${esc(role.title)}</h3><a href="#matrix?role=${role.id}&skill=${suggested[0].skill}">对照六个岗位 ${icon("arrow-up-right")}</a></div>
+      <p>${esc(role.focus)}</p><div class="role-tools"><b>核心能力</b><p>${esc(role.abilities)}</p></div>${groups}<div id="roleTip" hidden></div><button type="button" class="jump-results">查看筛选结果 ${icon("arrow-right")}</button>`;
+    } else guide.replaceChildren();
+    function options(key, current, all, source) {
+      return (
+        `<option value="">${all}</option>` +
+        choices(key)
+          .map((opt) => {
+            const n = countFor(key, opt.id, source);
+            return n || current === opt.id
+              ? `<option value="${opt.id}" ${current === opt.id ? "selected" : ""}>${esc(opt.label)} (${n})</option>`
+              : "";
+          })
+          .join("")
+      );
+    }
+    $("#skillSelect").innerHTML = options(
+      "skills",
+      state.skill,
+      "全部能力",
+      pool,
+    );
+    $("#toolSelect").innerHTML = options(
+      "tools",
+      state.tool,
+      "全部工具",
+      pool.filter((x) => !state.skill || related(x, "skills", state.skill)),
+    );
+    const tool = choice("tools", state.tool) || searchedTool();
+    const skill = choice("skills", state.skill || tool?.skill);
+    const use = $("#toolUse");
+    use.hidden = !skill;
+    use.innerHTML = skill
+      ? `<span><b>${esc(tool?.label || skill.label)}</b>　${esc(tool?.use || skill.goal)}</span><a href="#growth?skill=${skill.id}">能力自查 ${icon("arrow-right")}</a>`
+      : "";
+  }
+  function showResources(title, resources) {
+    if (!resources.length) return "";
+    return `<h4>${title}</h4><div class="path-resources">${resources.map((x) => `<a href="#resource=${esc(x.id)}">${icon(x.kind === "模板" ? "file" : "book")}<span>${esc(x.title)}</span><small>${esc(x.kind)}</small>${icon("chevron-right")}</a>`).join("")}</div>`;
+  }
+
   function showFilters() {
+    showGuide();
     for (const [key, group, label] of [
       ["role", "roles", "全部岗位"],
       ["task", "tasks", "全部场景"],
@@ -307,7 +456,15 @@
         return `<div class="finder-row"><h3>${icon(symbol)}${title}</h3><div>${opts.map((o) => `<a href="#library?${filter}=${o.id}">${esc(o.label)}${o.code ? ` <small>${o.code}</small>` : ""}</a>`).join("")}</div></div>`;
       })
       .join("");
-    $("#quickFind").hidden = !$("#quickFind").childElementCount;
+    $("#quickFind").insertAdjacentHTML(
+      "beforeend",
+      '<a class="matrix-shortcut" href="#matrix">' +
+        icon("grid") +
+        " 岗位能力矩阵 " +
+        icon("arrow-up-right") +
+        "</a>",
+    );
+    $("#quickFind").hidden = false;
     $("#discovery").hidden = false;
     updateProgress();
   }
@@ -330,6 +487,11 @@
     const material = items
       .filter((x) => x.profile.skills.includes(current.id))
       .sort((a, b) => Number(b.kind === "模板") - Number(a.kind === "模板"));
+    const primary = material.filter(
+      (x) => x.profile.primarySkill === current.id,
+    );
+    const extra = material.filter((x) => x.profile.primarySkill !== current.id);
+    const tools = choices("tools").filter((t) => t.skill === current.id);
     const growth = $("#growth");
     const number = (n) => String(n + 1).padStart(2, "0");
     const stepLinks = steps
@@ -345,7 +507,10 @@
     <article class="path-lesson"><div class="path-case">现场案例 · 零件孔径超差 <span>${number(i)} / ${number(steps.length - 1)}　${esc(current.label)}</span></div>
      <h3>${esc(current.question)}</h3><p>${esc(current.practice)}</p>
      <div class="path-outcome"><h4>${icon("clipboard")} 能独立交付什么？</h4><p>${esc(current.outcome)}</p></div>
-     ${material.length ? `<h4>配套资料</h4><div class="path-resources">${material.map((x) => `<a href="#resource=${esc(x.id)}">${icon(x.kind === "模板" ? "file" : "book")}<span>${esc(x.title)}</span><small>${esc(x.kind)}</small>${icon("chevron-right")}</a>`).join("")}</div>` : "<p>此项暂无配套资料，可先按案例练习。</p>"}
+     <div class="lesson-tools"><h4>工具怎么选</h4><dl>${tools.map((t) => `<div><dt>${esc(t.label)}</dt><dd>${esc(t.use)}</dd></div>`).join("")}</dl>
+      <a href="#matrix?skill=${current.id}">对照各岗位学习重点 ${icon("arrow-right")}</a></div>
+     ${showResources("配套资料", primary)}${showResources("辅助参考", extra)}
+     ${material.length ? "" : "<p>此项暂无配套资料，可先按案例练习。</p>"}
      <div class="path-actions"><button class="primary-btn" type="button" data-complete="${current.id}" aria-pressed="${completed.has(current.id)}">${icon("check-circle")} ${completed.has(current.id) ? "已掌握 · 撤销" : "我能独立完成"}</button>${next ? `<a class="text-link" href="#growth?skill=${next.id}">下一项 · ${esc(next.label)} ${icon("arrow-right")}</a>` : `<a class="text-link" href="#library">回到资料库 ${icon("arrow-right")}</a>`}</div>
      <small>自查记录随账号保存，可任选一项练习。</small>
     </article></div>`;
@@ -383,7 +548,7 @@
     }
   }
 
-  function matchingItems() {
+  function searchPhrase() {
     const phrase = state.q
       .trim()
       .replace(/[？?。！!]+$/, "")
@@ -392,16 +557,38 @@
         "",
       )
       .replace(
-        /(怎么回复|如何回复|怎么处理|怎么办|怎么填|怎么写|怎么分析)$/,
+        /(怎么回复|如何回复|怎么处理|怎么办|怎么填|怎么写|怎么分析|怎么用|如何使用|是什么)$/,
         "",
       );
-    const words = (phrase || state.q).split(/\s+/).map(normal).filter(Boolean);
+    return phrase || state.q;
+  }
+  function searchedTool() {
+    if (!state.q || state.savedOnly || state.skill || state.tool) return;
+    const term = normal(searchPhrase());
+    if (term.length < 2) return;
+    const tools = choices("tools");
+    return (
+      tools.find((t) =>
+        [t.label, ...t.aliases].some((v) => normal(v) === term),
+      ) || tools.find((t) => normal(t.label).startsWith(term))
+    );
+  }
+  function matchingItems({
+    ignoreSkill = false,
+    ignoreTool = false,
+    ignoreTopic = false,
+  } = {}) {
+    const words = searchPhrase().split(/\s+/).map(normal).filter(Boolean);
     return items.filter(
       (x) =>
-        (state.topic === "全部" || x.tags.includes(state.topic)) &&
+        (ignoreTopic ||
+          state.topic === "全部" ||
+          x.tags.includes(state.topic)) &&
         (!state.savedOnly || saved.has(x.id)) &&
         (!state.role || x.profile.roles.includes(state.role)) &&
         (!state.task || x.profile.tasks.includes(state.task)) &&
+        (ignoreSkill || !state.skill || related(x, "skills", state.skill)) &&
+        (ignoreTool || !state.tool || related(x, "tools", state.tool)) &&
         match(x, words),
     );
   }
@@ -428,6 +615,10 @@
     showFilters();
     const matches = matchingItems();
     $("#filters").innerHTML = kinds
+      .filter(
+        (k) =>
+          k === "全部" || state.kind === k || matches.some((x) => x.kind === k),
+      )
       .map(
         (k) =>
           '<button type="button" data-kind="' +
@@ -445,7 +636,16 @@
           "</small></button>",
       )
       .join("");
+    const topicPool = matchingItems({ ignoreTopic: true }).filter(
+      (x) => state.kind === "全部" || x.kind === state.kind,
+    );
     $("#topicFilters").innerHTML = topics
+      .filter(
+        (t) =>
+          t === "全部" ||
+          state.topic === t ||
+          topicPool.some((x) => x.tags.includes(t)),
+      )
       .map(
         (t) =>
           '<button type="button" data-topic="' +
@@ -464,15 +664,32 @@
     state.page = Math.min(Math.max(1, state.page), pages);
     const start = (state.page - 1) * pageSize,
       end = Math.min(start + pageSize, list.length);
+    $(".library-layout").classList.toggle(
+      "focused-results",
+      Boolean(
+        state.role ||
+        state.task ||
+        state.tool ||
+        state.skill ||
+        state.q ||
+        state.savedOnly,
+      ),
+    );
     const grid = $("#libraryGrid");
     grid.innerHTML = list.slice(start, end).map(card).join("");
     grid.classList.toggle("list-view", state.view === "list");
-    $("#totalCount").textContent = items.length + " 份";
+    const role = choice("roles", state.role);
+    $("#libraryTitle").textContent = role ? "岗位资料" : "探索资料库";
+    $("#totalCount").textContent =
+      (role ? countFor("roles", role.id) : items.length) + " 份";
+    $(".matrix-link").hidden = !!role;
     $("#resultCount").innerHTML =
       (state.savedOnly
         ? "我的收藏"
         : esc(
-            choice("tasks", state.task)?.label ||
+            choice("tools", state.tool)?.label ||
+              choice("skills", state.skill)?.label ||
+              choice("tasks", state.task)?.label ||
               choice("roles", state.role)?.label ||
               "全部资料",
           )) +
@@ -480,7 +697,13 @@
       list.length +
       "</strong> 份" +
       (state.q ? " · “" + esc(state.q) + "”" : "");
-    $("#emptyState").hidden = list.length > 0;
+    const hint = !list.length && searchedTool();
+    $("#emptyState").hidden = list.length > 0 || !!hint;
+    if (hint)
+      $("#toolUse").insertAdjacentHTML(
+        "beforeend",
+        '<span class="no-material">当前条件下暂无配套文件，可先查看这项能力的现场练习。</span>',
+      );
     $("#emptyMessage").textContent =
       state.savedOnly && saved.size === 0
         ? "点击资料卡片右上角的书签，将常用资料收藏到这里。"
@@ -556,6 +779,8 @@
     if (state.topic !== "全部") p.set("topic", state.topic);
     if (state.role) p.set("role", state.role);
     if (state.task) p.set("task", state.task);
+    if (state.skill) p.set("skill", state.skill);
+    if (state.tool) p.set("tool", state.tool);
     if (state.savedOnly) p.set("saved", "1");
     if (state.page > 1) p.set("page", state.page);
     if (state.sort !== "recommended") p.set("sort", state.sort);
@@ -570,6 +795,7 @@
     });
   }
   function writeState() {
+    $("#matrix").hidden = true;
     $("#growth").hidden = true;
     lastRoute = libraryHash();
     history.replaceState(null, "", lastRoute);
@@ -600,6 +826,8 @@
       topic: "全部",
       role: "",
       task: "",
+      skill: "",
+      tool: "",
       savedOnly: false,
       page: 1,
       sort: "recommended",
@@ -682,7 +910,17 @@
         "</h2><p>" +
         esc(x.text) +
         '</p><div class="detail-meta">' +
-        x.tags.map((t) => '<span class="tag">' + esc(t) + "</span>").join("") +
+        [
+          ...new Set(
+            [
+              choice("skills", x.profile.primarySkill)?.label,
+              ...assigned(x, "tools").map((t) => t.label),
+              ...x.tags,
+            ].filter(Boolean),
+          ),
+        ]
+          .map((t) => '<span class="tag">' + esc(t) + "</span>")
+          .join("") +
         '</div></div><div class="detail-main">' +
         (x.content
           ? '<div class="resource-content">' +
@@ -770,17 +1008,20 @@
       return;
     }
     if (dialog.open) dialog.close();
-    if (h === "#growth" || h.startsWith("#growth?")) {
+    $("#matrix").hidden = true;
+    $("#growth").hidden = true;
+    if (/^#(growth|matrix)(?:[?]|$)/.test(h)) {
       if (!discovery) {
         scrollLibrary();
         if (!window.LibraryAccount?.user && !initial)
           window.LibraryAccount?.open();
         return;
       }
-      showGrowth(new URLSearchParams(raw.split("?")[1]).get("skill"));
+      const params = new URLSearchParams(raw.split("?")[1]);
+      if (h.startsWith("#matrix")) showMatrix(params);
+      else showGrowth(params.get("skill"));
       return;
     }
-    $("#growth").hidden = true;
     if (h === "#home" || h === "#about") {
       navActive(h.slice(1));
       lastRoute = raw;
@@ -802,6 +1043,8 @@
       state.q = (p.get("q") || "").slice(0, 100);
       state.role = choice("roles", p.get("role"))?.id || "";
       state.task = choice("tasks", p.get("task"))?.id || "";
+      state.skill = choice("skills", p.get("skill"))?.id || "";
+      state.tool = choice("tools", p.get("tool"))?.id || "";
       if (!discovery) {
         scrollLibrary();
         return;
@@ -824,7 +1067,7 @@
   function showHelp() {
     closeRoute = lastRoute;
     showDialog(
-      '<div class="info-content"><div class="detail-category">PERSONAL LIBRARY / GUIDE</div><h2 id="detailTitle">欢迎来到我的资料库</h2><h3>登录后浏览</h3><p>注册账号后可浏览已发布的资料、阅读说明、预览支持的附件并下载。用户名用于登录，昵称用于展示。忘记密码时可联系站长协助重置。</p><h3>找到你需要的内容</h3><p>首页可选工作场景，或搜索“客诉”“漏检”“量具不准”。资料库可按岗位、分类和主题组合筛选，支持多种排序和两种视图。按 / 可聚焦搜索框。</p><h3>岗位成长</h3><p>在“质检员 → 质量工程师”中选择一项练习，对照交付成果自查。进度随账号保存，点击已掌握可以撤销。</p><h3>收藏与下载</h3><p>点击书签即可收藏，收藏随账号保存。XLSX 可切换工作表预览，PDF、图片、文本和 CSV 也可在线查看。其他 Office 文件和 ZIP 请下载后打开。</p><h3>个人设置</h3><p>点击右上角昵称可修改显示名称和密码、查看收藏或退出登录。</p></div>',
+      '<div class="info-content"><div class="detail-category">PERSONAL LIBRARY / GUIDE</div><h2 id="detailTitle">欢迎来到我的资料库</h2><h3>登录后浏览</h3><p>注册账号后可浏览已发布的资料、阅读说明、预览支持的附件并下载。用户名用于登录，昵称用于展示。忘记密码时可联系站长协助重置。</p><h3>找到你需要的内容</h3><p>首页可选工作场景，或搜索“客诉”“漏检”“量具不准”。点击岗位查看核心能力和常用工具，工具旁的数字表示配套资料数量。能力矩阵可对照六个岗位的学习重点。资料库可按岗位、能力、工具、分类和主题组合筛选，支持多种排序和两种视图。按 / 可聚焦搜索框。</p><h3>岗位成长</h3><p>在“质检员 → 质量工程师”中选择一项练习，对照交付成果自查。进度随账号保存，点击已掌握可以撤销。</p><h3>收藏与下载</h3><p>点击书签即可收藏，收藏随账号保存。XLSX 可切换工作表预览，PDF、图片、文本和 CSV 也可在线查看。其他 Office 文件和 ZIP 请下载后打开。</p><h3>个人设置</h3><p>点击右上角昵称可修改显示名称和密码、查看收藏或退出登录。</p></div>',
     );
   }
   document.addEventListener("click", async (e) => {
@@ -839,8 +1082,44 @@
       $("#growthLink").focus({ preventScroll: true });
       return;
     }
+    if (e.target.closest(".jump-results")) {
+      $(".results-toolbar").scrollIntoView({ block: "start" });
+      $("#resultCount").focus({ preventScroll: true });
+      return;
+    }
+    const explain = e.target.closest("[data-explain]");
+    if (explain) {
+      const tip = $("#roleTip"),
+        t = choice("tools", explain.dataset.explain);
+      const open = explain.getAttribute("aria-expanded") === "false";
+      document
+        .querySelectorAll("[data-explain]")
+        .forEach((b) =>
+          b.setAttribute("aria-expanded", String(b === explain && open)),
+        );
+      tip.hidden = !open;
+      tip.innerHTML = open
+        ? `<b>${esc(t.label)}</b>　${esc(t.use)} <a href="#growth?skill=${t.skill}">练习这项能力 ${icon("arrow-right")}</a>`
+        : "";
+      if (open) tip.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    const tool = e.target.closest("[data-tool]");
+    if (tool) {
+      const value = state.tool === tool.dataset.tool ? "" : tool.dataset.tool;
+      state.tool = value;
+      state.skill = "";
+      state.page = 1;
+      render();
+      writeState();
+      $("[data-tool='" + tool.dataset.tool + "']")?.focus({
+        preventScroll: true,
+      });
+      return;
+    }
     const option = e.target.closest("[data-role],[data-task]");
     if (option) {
+      state.skill = state.tool = "";
       if (option.hasAttribute("data-role")) {
         state.role = option.dataset.role;
         state.task = "";
@@ -919,9 +1198,23 @@
     }
     if (e.target.closest("#printDetail")) window.print();
   });
+  $("#skillSelect").onchange = (e) => {
+    state.skill = e.target.value;
+    state.tool = "";
+    state.page = 1;
+    render();
+    writeState();
+  };
+  $("#toolSelect").onchange = (e) => {
+    state.tool = e.target.value;
+    state.page = 1;
+    render();
+    writeState();
+  };
   $("#searchInput").addEventListener("input", () => {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
+      state.skill = state.tool = "";
       state.role = "";
       state.task = "";
       state.q = $("#searchInput").value.trim();
@@ -934,6 +1227,7 @@
     e.preventDefault();
     clearTimeout(searchTimer);
     state.q = $("#searchInput").value.trim();
+    state.skill = state.tool = "";
     state.role = "";
     state.task = "";
     state.page = 1;
@@ -1023,7 +1317,7 @@
   $("#updateNotice").onclick = () => {
     closeRoute = lastRoute;
     showDialog(
-      '<div class="info-content"><div class="detail-category">WHAT’S NEW</div><h2 id="detailTitle">我的质量工程资料库</h2><p>新增岗位与工作场景导航，支持使用日常说法搜索。</p><ul><li>岗位成长：六项能力练习，进度随账号保存。</li><li>支持最新发布与下载量排序。</li><li>资料详情包含版本、附件信息与预览。</li><li>独立管理端负责上传、发布和用户管理。</li></ul></div>',
+      '<div class="info-content"><div class="detail-category">WHAT’S NEW</div><h2 id="detailTitle">我的质量工程资料库</h2><p>岗位能力矩阵按六项能力整理常用工具，可对照各岗位的学习重点。</p><ul><li>岗位成长提供六项能力练习和工具选用说明，进度随账号保存。</li><li>支持最新发布与下载量排序。</li><li>资料详情包含版本、附件信息与预览。</li><li>独立管理端负责上传、发布和用户管理。</li></ul></div>',
     );
   };
   function onScroll() {
@@ -1099,7 +1393,13 @@
     completed.clear();
     $("#growth").hidden = true;
     $("#discovery").hidden = true;
+    $("#matrix").hidden = true;
     for (const id of [
+      "matrix",
+      "roleGuide",
+      "skillSelect",
+      "toolSelect",
+      "toolUse",
       "growth",
       "growthLink",
       "quickFind",
@@ -1123,7 +1423,7 @@
   document.addEventListener("accountchange", (e) => {
     if (
       !e.detail &&
-      /^#(resource=|library|growth|methods|templates|category=)/.test(
+      /^#(resource=|library|growth|matrix|methods|templates|category=)/.test(
         location.hash,
       )
     )

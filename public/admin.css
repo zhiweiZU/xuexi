@@ -632,3 +632,49 @@ body[data-page="admin"] {
     margin-left: 18px;
   }
 }
+
+#assignmentFields select {
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
+}
+#assignmentFields > label {
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 15px;
+}
+#assignmentFields details {
+  margin-top: 8px;
+}
+#assignmentFields summary {
+  font-size: 15px;
+  font-weight: 500;
+  padding: 6px 0;
+}
+#assignmentFields summary span {
+  font-size: 14px;
+  color: #18654c;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#assignmentFields .tools-field details {
+  border-top: 1px solid #d2e1da;
+  margin: 0;
+}
+#assignmentFields fieldset label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#assignmentFields input[type="checkbox"] {
+  flex-shrink: 0;
+}
+#assignmentFields .tools-field div {
+  margin-bottom: 10px;
+}
+@media (max-width: 540px) {
+  #assignmentFields summary span:empty {
+    display: none;
+  }
+  #assignmentFields legend small {
+    display: block;
+  }
+}

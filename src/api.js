@@ -1,5 +1,5 @@
 import { schema, discoverySchema } from "./schema.js";
-import { discovery, profileFor, sanitizeProfile } from "./discovery.js";
+import { discovery, profileFor } from "./discovery.js";
 import { seeds, seedFiles } from "./seed.js";
 import {
   currentUser,
@@ -17,6 +17,7 @@ const kinds = [
   "方法卡",
   "现场审核",
   "模板",
+  "案例分析",
   "其他资料",
 ];
 const now = () => new Date().toISOString(),
@@ -189,7 +190,7 @@ function resource(r) {
     text: r.summary,
     content: r.content,
     tags: parsed(r.tags),
-    profile: r.profile ? sanitizeProfile(parsed(r.profile)) : profileFor(r.id),
+    profile: profileFor(r.id, r.profile && parsed(r.profile)),
     steps: parsed(r.steps),
     tip: r.tip,
     code:
@@ -317,6 +318,26 @@ async function upload(request, db, existing) {
   }
   if (!data || typeof data !== "object" || Array.isArray(data))
     fail(400, "资料信息格式不正确。");
+  const prior =
+    existing &&
+    profileFor(existing.id, existing.profile && parsed(existing.profile));
+  const hasProfile =
+    data.profile &&
+    typeof data.profile === "object" &&
+    !Array.isArray(data.profile);
+  const assignment = hasProfile
+    ? profileFor(existing?.id, data.profile)
+    : prior;
+  if (hasProfile && !Object.hasOwn(data.profile, "tools") && prior)
+    assignment.tools = prior.tools;
+  if (
+    (hasProfile &&
+      Object.hasOwn(data.profile, "primarySkill") &&
+      data.profile.primarySkill !== assignment.primarySkill) ||
+    (data.status === "published" && !assignment?.primarySkill)
+  ) {
+    fail(400, "请为发布的资料选择一项主要能力。");
+  }
   const m = metadata(data),
     file = form.get("file");
   let fileId = existing?.file_id || null,
@@ -391,18 +412,14 @@ async function upload(request, db, existing) {
             time,
           );
     // Editors opened before this update omit profile; preserve their existing assignments.
-    if (
-      data.profile &&
-      typeof data.profile === "object" &&
-      !Array.isArray(data.profile)
-    ) {
+    if (hasProfile) {
       await db.batch([
         write,
         db
           .prepare(
             "INSERT INTO resource_discovery(resource_id,profile) VALUES (?,?) ON CONFLICT(resource_id) DO UPDATE SET profile=excluded.profile",
           )
-          .bind(resourceId, JSON.stringify(sanitizeProfile(data.profile))),
+          .bind(resourceId, JSON.stringify(assignment)),
       ]);
     } else await write.run();
   } catch (e) {
@@ -518,7 +535,7 @@ export async function api(request, env, ctx) {
   )
     fail(403, "请求来源验证失败，请刷新后重试。");
   if (path === "/api/health")
-    return json({ ok: true, version: "personal-library-2.3" });
+    return json({ ok: true, version: "personal-library-2.4" });
   if (path === "/api/auth/session" && method === "GET") {
     const u = await currentUser(request, db);
     return json({ user: u ? safeUser(u) : null });
@@ -807,7 +824,7 @@ export async function api(request, env, ctx) {
   const ar = path.match(/^\/api\/admin\/resources\/([^/]+)$/);
   if (ar) {
     const item = await db
-      .prepare("SELECT * FROM resources WHERE id=?")
+      .prepare(selectResource + " WHERE r.id=?")
       .bind(ar[1])
       .first();
     if (!item) fail(404, "资料不存在。");
@@ -820,6 +837,11 @@ export async function api(request, env, ctx) {
       const d = await body(request);
       if (!["draft", "published", "archived"].includes(d.status))
         fail(400, "状态不正确。");
+      if (
+        d.status === "published" &&
+        !profileFor(item.id, item.profile && parsed(item.profile)).primarySkill
+      )
+        fail(400, "请先编辑资料并选择一项主要能力。");
       await db
         .prepare("UPDATE resources SET status=?,updated_at=? WHERE id=?")
         .bind(d.status, now(), item.id)

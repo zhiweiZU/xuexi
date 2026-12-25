@@ -474,3 +474,555 @@
     min-height: 40px;
   }
 }
+
+/* Job guides, tool index and learning matrix */
+#quickFind {
+  position: relative;
+}
+.matrix-shortcut,
+.matrix-link,
+.role-head a,
+#toolUse a,
+.lesson-tools a,
+#matrix a:not(.matrix-tabs a) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.matrix-shortcut svg,
+.matrix-link svg,
+.role-head a svg,
+#toolUse a svg,
+.lesson-tools a svg,
+#matrix a svg {
+  width: 16px;
+  height: 16px;
+}
+.matrix-shortcut {
+  position: absolute;
+  bottom: 18px;
+  right: 20px;
+  line-height: 36px;
+}
+.finder-row:nth-child(2) {
+  padding-right: 158px;
+}
+#quickFind:not(:has(.finder-row:nth-child(2))) .matrix-shortcut {
+  position: static;
+  margin: 8px 0;
+}
+.matrix-link {
+  margin-left: auto;
+}
+.refine-row {
+  padding-block: 10px;
+  gap: 12px;
+}
+.refine-row .filter-label {
+  margin-right: 10px;
+}
+.refine-row select {
+  padding: 5px 10px;
+  font-size: 15px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  min-width: 0;
+}
+#roleGuide {
+  border-radius: 10px;
+  background: linear-gradient(
+    105deg,
+    var(--tint),
+    color-mix(in srgb, var(--tint) 40%, var(--surface))
+  );
+  padding: 16px 21px;
+  margin: 4px 0 8px;
+  font-size: 15px;
+  line-height: 1.7;
+}
+.role-head,
+.role-head h3,
+.role-tools,
+.role-tools > div,
+#toolUse,
+.matrix-key,
+.matrix-key div,
+.skill-band div,
+.matrix-tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.role-head,
+#toolUse,
+.matrix-key,
+.skill-band div {
+  justify-content: space-between;
+}
+.role-head h3 {
+  font-size: 21px;
+  gap: 10px;
+}
+.role-head h3 span {
+  font-size: 15px;
+  font-weight: 650;
+  background: var(--accent);
+  color: var(--surface);
+  border-radius: 6px;
+  padding: 1px 9px;
+}
+#roleGuide > p {
+  color: var(--muted);
+  margin: 3px 0 9px;
+}
+.role-tools {
+  margin-top: 7px;
+  gap: 4px 12px;
+}
+.role-tools > b {
+  width: 5.5em;
+  font-weight: 600;
+  color: var(--accent);
+}
+.role-tools > div,
+.role-tools p {
+  flex: 1;
+  gap: 6px 9px;
+}
+.role-tools button {
+  padding: 3px 10px;
+  font-size: 15px;
+  line-height: 1.65;
+}
+.role-tools button {
+  border-radius: 7px;
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
+  font-weight: 600;
+  background: var(--surface);
+}
+.role-tools .explain-tool {
+  padding-inline: 3px;
+  color: var(--muted);
+}
+.role-tools button small {
+  font-weight: 500;
+  margin-left: 4px;
+  font-size: 14px;
+}
+.role-tools button:hover,
+.role-tools button[aria-pressed="true"],
+.matrix-tabs a[aria-current] {
+  background: var(--accent);
+  color: var(--surface);
+}
+#toolUse {
+  background: var(--tint);
+  border-radius: 7px;
+  padding: 10px 15px;
+  margin-bottom: 8px;
+  font-size: 15px;
+}
+#toolUse b,
+.lesson-tools dt {
+  color: var(--accent);
+}
+.library-layout.focused-results {
+  grid-template-columns: minmax(0, 1fr);
+}
+.focused-results .library-sidebar {
+  display: none;
+}
+.lesson-tools {
+  margin: 18px 0;
+}
+.lesson-tools dl {
+  margin: 2px 0 8px;
+  font-size: 15px;
+}
+.lesson-tools dl div {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  padding: 7px 0;
+}
+.lesson-tools dt {
+  font-weight: 600;
+}
+.lesson-tools dd {
+  margin: 0;
+}
+.path-resources + h4 {
+  margin-top: 18px;
+}
+#matrix {
+  margin: 0 0 38px;
+}
+.matrix-box {
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  padding: 18px 22px;
+}
+.matrix-tabs {
+  gap: 7px;
+}
+.matrix-tabs a {
+  padding: 6px 14px;
+  border-radius: 7px;
+  font-size: 15px;
+  font-weight: 550;
+  background: var(--paper);
+}
+.matrix-tabs a:hover {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.matrix-key {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 12px 0 10px;
+}
+.matrix-key b,
+.rating {
+  font:
+    600 20px/1.4 "Segoe UI Symbol",
+    sans-serif;
+  vertical-align: middle;
+}
+.level-3 {
+  color: var(--accent);
+}
+.level-2 {
+  color: #96611a;
+}
+[data-theme="dark"] .level-2 {
+  color: #efbd6e;
+}
+.level-1 {
+  color: var(--muted);
+}
+.matrix-box table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 15px;
+  text-align: left;
+}
+.matrix-box th,
+.matrix-box td {
+  border-bottom: 1px solid var(--line);
+  padding: 11px 10px;
+}
+.matrix-box thead th {
+  background: var(--paper);
+  position: sticky;
+  top: 83px;
+  z-index: 2;
+  color: var(--muted);
+}
+.matrix-box thead th:first-child {
+  width: 16%;
+}
+.matrix-box thead th:nth-child(n + 3),
+.matrix-box .rating {
+  width: 7%;
+  text-align: center;
+  padding-inline: 3px;
+}
+.matrix-box tbody th b {
+  display: block;
+  font-size: 16px;
+}
+#matrix tbody th a {
+  font-size: 14px;
+}
+.matrix-box tbody tr:not(.skill-band):hover {
+  background: var(--paper);
+}
+.matrix-box .skill-band th,
+.matrix-box .emphasis {
+  background: var(--tint);
+  color: var(--accent);
+}
+.matrix-box .skill-band th {
+  padding: 8px 12px;
+}
+.rating small {
+  display: none;
+}
+@media (max-width: 1199px) {
+  .finder-row:nth-child(2) {
+    padding-right: 0;
+  }
+  .matrix-shortcut {
+    position: static;
+    margin: 0 0 6px;
+  }
+  .matrix-box {
+    padding: 15px;
+  }
+  .matrix-tabs a {
+    padding: 6px 9px;
+  }
+}
+@media (min-width: 1100px) {
+  .focused-results .resource-grid:not(.list-view) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 850px) {
+  .matrix-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    text-align: center;
+  }
+  .matrix-tabs a {
+    padding: 7px 2px;
+  }
+  .matrix-box table,
+  .matrix-box tbody,
+  .matrix-box .skill-band,
+  .matrix-box .skill-band th {
+    display: block;
+  }
+  .matrix-box thead {
+    display: none;
+  }
+  .matrix-box tr:not(.skill-band) {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .matrix-box tr:last-child {
+    border: 0;
+  }
+  .matrix-box tbody th,
+  .matrix-box .use-cell {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    grid-column: 1/-1;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+  }
+  .matrix-box .use-cell {
+    padding: 4px 0 8px;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+  .matrix-box .rating {
+    width: auto;
+    padding: 4px 0 0;
+    background: var(--paper);
+    border: 0;
+  }
+  .matrix-box .rating.emphasis {
+    background: var(--tint);
+  }
+  .rating small {
+    display: block;
+    font:
+      600 14px/1.6 "Segoe UI",
+      sans-serif;
+    color: var(--ink);
+  }
+  .matrix-box .skill-band th {
+    border-radius: 7px;
+    font-size: 15px;
+  }
+  .matrix-key div {
+    gap: 5px 11px;
+  }
+}
+@media (max-width: 740px) {
+  #quickFind .finder-row:nth-child(2) > div {
+    grid-template-columns: 1fr 1fr;
+  }
+  .matrix-shortcut {
+    display: flex;
+    justify-content: space-between;
+    border-top: 1px dashed var(--line);
+    padding-top: 7px;
+    margin: 0;
+  }
+  .matrix-shortcut svg:first-child {
+    margin-right: 4px;
+  }
+  .matrix-shortcut svg:last-child {
+    margin-left: auto;
+  }
+  .refine-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+  .refine-row select {
+    padding: 6px 2px;
+    font-size: 14px;
+    width: 100%;
+  }
+  .matrix-link {
+    display: none;
+  }
+  .role-head h3 {
+    font-size: 18px;
+    gap: 7px;
+  }
+  #roleGuide {
+    padding: 12px 13px;
+  }
+  .role-tools {
+    display: block;
+    margin-top: 9px;
+  }
+  .role-tools > div {
+    gap: 5px 7px;
+    margin-top: 4px;
+  }
+  .role-tools button {
+    font-size: 14px;
+    padding: 3px 6px;
+  }
+  .role-tools .explain-tool {
+    padding-inline: 1px;
+  }
+  .lesson-tools dl div {
+    display: block;
+  }
+  .matrix-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .matrix-tabs a,
+  .matrix-key {
+    font-size: 14px;
+  }
+  .matrix-key b {
+    font-size: 17px;
+  }
+  .matrix-box {
+    padding: 12px;
+  }
+  #matrix .section-heading h2 {
+    font-size: 19px;
+  }
+  .matrix-key > div {
+    justify-content: space-between;
+    gap: 3px;
+    width: 100%;
+  }
+  .matrix-key > div span {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 405px) {
+  .rating small {
+    font-size: 13px;
+  }
+  #matrix .section-symbol {
+    display: none;
+  }
+  .matrix-key > div {
+    font-size: 13px;
+  }
+  .path-steps a {
+    line-height: 1.4;
+  }
+  .path-steps i {
+    width: 23px;
+    height: 23px;
+  }
+  .path-steps a {
+    gap: 4px;
+    font-size: 14px;
+  }
+}
+
+#toolUse .no-material {
+  flex-basis: 100%;
+  color: var(--muted);
+}
+#toolUse > span:first-child {
+  flex: 1 1 240px;
+}
+@media (max-width: 740px) {
+  .matrix-tabs a:last-child {
+    grid-column: 1/-1;
+  }
+  .skill-band div {
+    gap: 4px 8px;
+  }
+  .matrix-box .skill-band th {
+    font-size: 14px;
+    padding: 8px;
+  }
+  #matrix .skill-band a {
+    font-size: 14px;
+  }
+  .role-tools p {
+    font-size: 15px;
+  }
+}
+
+.role-tools .explain-tool {
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font-weight: 500;
+  text-decoration: underline dotted;
+  text-underline-offset: 5px;
+  text-decoration-color: color-mix(in srgb, var(--muted) 45%, transparent);
+}
+.role-tools .explain-tool:hover,
+.role-tools .explain-tool[aria-expanded="true"] {
+  color: var(--accent);
+  background: var(--surface);
+}
+#roleTip {
+  background: var(--surface);
+  border-radius: 8px;
+  margin: 10px 0 3px;
+  padding: 9px 14px;
+}
+#roleTip a,
+.jump-results {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+  font-weight: 600;
+  white-space: nowrap;
+}
+#roleTip svg,
+.jump-results svg {
+  width: 16px;
+}
+.jump-results {
+  display: none;
+}
+@media (max-width: 740px) {
+  .jump-results {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    border-top: 1px solid var(--line);
+    padding: 7px 0 0;
+    margin-top: 9px;
+  }
+  #roleGuide {
+    padding-bottom: 8px;
+  }
+  body:has(#matrix:not([hidden])) #backTop,
+  body:has(#roleGuide:not([hidden])) #backTop {
+    display: none;
+  }
+}

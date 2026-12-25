@@ -24,9 +24,9 @@
           localStorage.getItem("q-theme") === "dark" ? "dark" : "light";
       } catch (e) {}
     </script>
-    <script src="catalog-site.js?v=paths-1" defer></script>
+    <script src="catalog-site.js?v=paths-2" defer></script>
     <link rel="stylesheet" href="library-v2.css?v=library-2.2" />
-    <link rel="stylesheet" href="discovery.css?v=paths-1" />
+    <link rel="stylesheet" href="discovery.css?v=paths-2" />
     <script src="account.js?v=library-2.2" defer></script>
   </head>
   <body>
@@ -162,7 +162,7 @@
           <span class="announcement-label"
             ><span data-icon="megaphone"></span> 站点公告</span
           >
-          <p>新增岗位导航与能力自查，登录后可按工作场景查找资料和模板。</p>
+          <p>岗位能力矩阵已更新，登录后可对照六个岗位的常用工具和配套资料。</p>
           <button type="button" id="updateNotice">
             查看更新 <span data-icon="chevron-right"></span>
           </button>
@@ -186,6 +186,7 @@
           <div id="quickFind"></div>
           <a href="#growth" id="growthLink"></a>
         </section>
+        <section id="matrix" aria-labelledby="matrixTitle" hidden></section>
         <section id="growth" aria-labelledby="growthTitle" hidden></section>
         <section
           hidden
@@ -236,6 +237,7 @@
                 aria-label="适用岗位"
               ></div>
             </div>
+            <div id="roleGuide" hidden></div>
             <div class="filter-row" id="taskRow" hidden>
               <span class="filter-label">工作场景</span>
               <div
@@ -252,6 +254,15 @@
                 aria-label="内容分类"
               ></div>
             </div>
+            <div class="filter-row refine-row">
+              <span class="filter-label">能力工具</span>
+              <select aria-label="按能力筛选" id="skillSelect"></select>
+              <select aria-label="按工具筛选" id="toolSelect"></select>
+              <a href="#matrix" class="matrix-link"
+                >岗位能力矩阵 <span data-icon="arrow-up-right"></span
+              ></a>
+            </div>
+            <div id="toolUse" hidden></div>
             <div class="filter-row topic-row">
               <span class="filter-label">热门主题</span>
               <div id="topicFilters" class="filter-options topic-options"></div>
@@ -263,7 +274,12 @@
           <div class="library-layout">
             <div class="library-main">
               <div class="results-toolbar">
-                <p id="resultCount" role="status" aria-live="polite"></p>
+                <p
+                  id="resultCount"
+                  tabindex="-1"
+                  role="status"
+                  aria-live="polite"
+                ></p>
                 <div class="results-controls">
                   <label class="sort-label"
                     ><span class="sr-only">排列顺序</span
