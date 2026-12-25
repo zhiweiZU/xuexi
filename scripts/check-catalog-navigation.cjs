@@ -84,6 +84,31 @@ async function check(browser, width, height) {
     assert.equal(await top(), gridTop, id);
   }
   const rows = p.locator(".resource-title");
+  const original = await rows.allTextContents();
+  await p.click("#gridView");
+  await atRest();
+  assert.equal(await y(), start, "switch to cards");
+  assert.equal(await top(), gridTop);
+  assert.deepEqual(await rows.allTextContents(), original);
+  assert.equal(
+    await p.locator("#libraryGrid .tool-figure").count(),
+    original.length,
+  );
+  await role("sqe");
+  await atRest();
+  assert.equal(await y(), start, "filter cards");
+  assert.equal(await top(), gridTop);
+  const covers = await p
+    .locator("#libraryGrid .resource-art")
+    .evaluateAll((els) =>
+      els.map((el) => getComputedStyle(el).backgroundImage),
+    );
+  assert(new Set(covers).size > 1, "distinct covers");
+  await role("qc");
+  await p.click("#listView");
+  await atRest();
+  assert.equal(await y(), start, "switch to list");
+  assert.deepEqual(await rows.allTextContents(), original);
   const total = Number(await count());
   assert(total > (await rows.count()));
   await p.click("#extraFilters summary");

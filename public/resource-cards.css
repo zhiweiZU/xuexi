@@ -1,0 +1,283 @@
+/* One palette per primary skill, readable even without the color cue. */
+#libraryGrid .resource-card {
+  --ink-start: #284364;
+  --ink-end: #47729b;
+  --highlight: #bceffe;
+  --link: #244f78;
+}
+#libraryGrid [data-skill="system"] {
+  --ink-start: #103e59;
+  --ink-end: #138890;
+  --highlight: #b2ffe7;
+  --link: #00655e;
+}
+#libraryGrid [data-skill="system"][data-template] {
+  --ink-start: #15406a;
+  --ink-end: #217fb1;
+  --link: #165c88;
+  --highlight: #d8f8ff;
+}
+#libraryGrid [data-skill="control"] {
+  --ink-start: #303e87;
+  --ink-end: #6770d8;
+  --highlight: #ecf7ff;
+  --link: #4146a4;
+}
+#libraryGrid
+  [data-skill="control"]:is(
+    [data-tool="ppap"],
+    [data-tool="proof"],
+    [data-tool="pfmea"][data-template]
+  ) {
+  --ink-start: #53348f;
+  --ink-end: #9665ce;
+  --highlight: #f5e8ff;
+  --link: #7040a2;
+}
+#libraryGrid [data-skill="inspection"] {
+  --ink-start: #084b43;
+  --ink-end: #189477;
+  --highlight: #c4ffb2;
+  --link: #096851;
+}
+#libraryGrid [data-skill="analysis"] {
+  --ink-start: #123f81;
+  --ink-end: #318eda;
+  --highlight: #d5f5ff;
+  --link: #195fa4;
+}
+#libraryGrid [data-skill="solving"] {
+  --ink-start: #92352a;
+  --ink-end: #e77d37;
+  --highlight: #fff1ce;
+  --link: #9a421e;
+}
+#libraryGrid [data-skill="solving"][data-template] {
+  --ink-start: #873044;
+  --ink-end: #d96657;
+  --link: #963046;
+}
+#libraryGrid [data-skill="solving"][data-tool="scar"] {
+  --ink-start: #803a19;
+  --ink-end: #ce822e;
+  --link: #8e460b;
+}
+#libraryGrid [data-skill="team"] {
+  --ink-start: #802c56;
+  --ink-end: #cc5d75;
+  --highlight: #ffdbcc;
+  --link: #95345b;
+}
+#libraryGrid .resource-card {
+  --action: var(--link);
+  --tinted: color-mix(in srgb, var(--link) 7%, var(--surface));
+  border-radius: 13px;
+  box-shadow: 0 3px 10px #15274506;
+  transition:
+    box-shadow 0.16s,
+    border-color 0.16s;
+}
+html[data-theme="dark"] #libraryGrid .resource-card {
+  --action: color-mix(in srgb, var(--ink-end) 39%, white);
+  --tinted: color-mix(in srgb, var(--ink-end) 23%, var(--surface));
+}
+#libraryGrid .resource-card:is(:hover, :focus-within) {
+  border-color: color-mix(in srgb, var(--action) 50%, var(--line));
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--link) 12%, transparent);
+}
+#libraryGrid .read-link {
+  color: var(--action);
+  font-weight: 600;
+}
+#libraryGrid
+  .resource-card:has(.resource-title:is(:hover, :focus-visible))
+  .resource-title {
+  color: var(--action);
+}
+#libraryGrid.list-view .resource-art {
+  background: var(--tinted);
+  color: var(--action);
+}
+#libraryGrid.list-view .resource-art > svg {
+  opacity: 1;
+  stroke-width: 1.65;
+}
+#libraryGrid .resource-art::after,
+#libraryGrid.list-view .resource-art::before {
+  display: none;
+}
+#libraryGrid:not(.list-view) .resource-art {
+  height: 136px;
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  isolation: isolate;
+  container-type: inline-size;
+  padding: 0 0 0 18px;
+  gap: 0;
+  color: white;
+  background: linear-gradient(
+    112deg,
+    var(--ink-start) 7%,
+    color-mix(in srgb, var(--ink-start) 60%, var(--ink-end)) 50%,
+    var(--ink-end)
+  );
+}
+#libraryGrid:not(.list-view) .resource-art::before {
+  opacity: 1;
+  z-index: -1;
+  background:
+    radial-gradient(circle closest-side, #ffffff2b 0.8px, transparent 1px) 0
+      0/13px 13px,
+    linear-gradient(124deg, transparent 41%, #ffffff10 41.3%, transparent 63%);
+  mask-image: linear-gradient(100deg, transparent 13%, black 89%);
+}
+#libraryGrid .art-code {
+  min-width: 0;
+  flex: 1;
+  align-self: flex-end;
+  margin-bottom: 19px;
+  letter-spacing: 0;
+}
+#libraryGrid .art-code b {
+  display: block;
+  font:
+    750 clamp(23px, 14cqw - 7px, 35px)/1.1 "Segoe UI",
+    Arial,
+    sans-serif;
+  letter-spacing: -0.03em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#libraryGrid .art-code small {
+  color: var(--highlight);
+  font-size: 14px;
+  letter-spacing: 0.03em;
+  font-weight: 500;
+  line-height: 1.4;
+  margin-top: 6px;
+}
+#libraryGrid:not(.list-view) .tool-figure {
+  display: block;
+  flex: none;
+  width: min(39%, 95px);
+  height: auto;
+  margin: 0 17px 7px 0;
+  opacity: 1;
+  stroke-width: 2.2;
+  filter: drop-shadow(0 3px 3px #05153825);
+}
+#libraryGrid .tool-figure .paper {
+  fill: #ffffff1c;
+}
+#libraryGrid .tool-figure .solid {
+  fill: var(--highlight);
+  stroke: var(--highlight);
+}
+#libraryGrid .tool-figure .glass {
+  fill: var(--ink-start);
+}
+#libraryGrid .tool-figure .glow {
+  fill: var(--highlight);
+  fill-opacity: 0.22;
+  stroke: var(--highlight);
+}
+#libraryGrid .tool-figure .mark {
+  stroke: #ffe594;
+  stroke-width: 4;
+}
+#libraryGrid .tool-figure .gold {
+  fill: #ffdf85;
+  stroke: #fff1bd;
+}
+#libraryGrid .card-kind {
+  color: white;
+  opacity: 1;
+  top: 14px;
+  left: 17px;
+  background: #0416343d;
+  border: 1px solid #ffffff57;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 20px;
+  padding: 1px 8px;
+  pointer-events: none;
+}
+#libraryGrid:not(.list-view) .bookmark-btn {
+  background: #031c4159;
+  color: white;
+  border: 1px solid #ffffff42;
+  border-radius: 9px;
+  top: 9px;
+  right: 10px;
+}
+#libraryGrid:not(.list-view) .bookmark-btn:is(:hover, :focus-visible, .saved) {
+  background: white;
+  color: var(--link);
+}
+#libraryGrid .bookmark-btn.saved svg {
+  fill: currentColor;
+  stroke: currentColor;
+}
+#libraryGrid .tag {
+  color: var(--action);
+  background: var(--tinted);
+  border-color: transparent;
+  border-radius: 5px;
+}
+#libraryGrid:not(.list-view) .resource-body {
+  padding: 16px 17px;
+}
+#libraryGrid:not(.list-view) .resource-title {
+  line-height: 1.5;
+}
+#libraryGrid:not(.list-view) .resource-description {
+  line-height: 1.7;
+  min-height: 0;
+}
+#libraryGrid:not(.list-view) .resource-tags {
+  margin-top: auto;
+}
+#libraryGrid:not(.list-view) .resource-meta {
+  margin-top: 0;
+}
+/* Keep a consistent column count for filtered and unfiltered card views. */
+@media (min-width: 941px) {
+  .library-layout:has(#libraryGrid:not(.list-view)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #libraryGrid:not(.list-view) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .library-layout:has(#libraryGrid:not(.list-view)) .library-sidebar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .library-layout:has(#libraryGrid:not(.list-view)) .side-note {
+    grid-column: 1/-1;
+    justify-content: center;
+  }
+}
+@media (min-width: 1200px) {
+  #libraryGrid:not(.list-view) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 740px) {
+  #libraryGrid:not(.list-view) .resource-art {
+    height: 129px;
+  }
+  #libraryGrid:not(.list-view) .tool-figure {
+    width: min(38%, 90px);
+    margin-right: 12px;
+  }
+  #libraryGrid .art-code small {
+    font-size: 13px;
+  }
+  #libraryGrid:not(.list-view) .resource-meta,
+  #libraryGrid:not(.list-view) .read-link {
+    font-size: 13px;
+  }
+}
