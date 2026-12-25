@@ -1,6 +1,8 @@
 "use strict";
 (() => {
-  let items = [];
+  let items = [],
+    discovery = null;
+  const completed = new Set();
   const $ = (s) => document.querySelector(s);
   const esc = (v) =>
     String(v).replace(
@@ -82,6 +84,8 @@
     q: "",
     kind: "全部",
     topic: "全部",
+    role: "",
+    task: "",
     savedOnly: false,
     page: 1,
     sort: "recommended",
@@ -214,29 +218,198 @@
       "</span></div></div></article>"
     );
   }
-  function filtered() {
-    const words = state.q.toLocaleLowerCase().split(/\s+/).filter(Boolean);
-    let list = items.filter(
+
+  function choices(key) {
+    return discovery?.[key] || [];
+  }
+  function choice(key, id) {
+    return choices(key).find((x) => x.id === id);
+  }
+  function assigned(x, key) {
+    return choices(key).filter((option) => x.profile[key].includes(option.id));
+  }
+  function normal(text) {
+    return text
+      .normalize("NFKC")
+      .toLowerCase()
+      .replace(/[\s-]+/g, "");
+  }
+  function makeIndex(x) {
+    const names = ["roles", "tasks", "skills"].flatMap((k) =>
+      assigned(x, k).flatMap((o) => [o.code, o.label]),
+    );
+    return [
+      x.title,
+      x.text,
+      x.kind,
+      x.code,
+      x.fileName,
+      ...x.tags,
+      ...x.profile.aliases,
+      ...names,
+    ]
+      .filter(Boolean)
+      .map(normal);
+  }
+  function match(x, words) {
+    return words.every((w) => x.search.some((term) => term.includes(w)));
+  }
+  function recommended(a, b) {
+    const task = choice("tasks", state.task);
+    if (task) {
+      const priority = (x) =>
+        x.id === task.primary ? 0 : x.kind === "模板" ? 1 : 2;
+      return priority(a) - priority(b);
+    }
+    if (state.q) {
+      const score = (x) =>
+        (normal(x.title).includes(normal(state.q)) ? 0 : 2) +
+        (x.kind === "模板" ? 0 : 1);
+      return score(a) - score(b);
+    }
+    if (state.role) {
+      const priority = (x) => (x.profile.roles[0] === state.role ? 0 : 1);
+      return priority(a) - priority(b);
+    }
+    return 0;
+  }
+  function showFilters() {
+    for (const [key, group, label] of [
+      ["role", "roles", "全部岗位"],
+      ["task", "tasks", "全部场景"],
+    ]) {
+      const row = $("#" + key + "Filters");
+      const options = choices(group).filter(
+        (o) =>
+          o.id === state[key] ||
+          items.some((x) => x.profile[group].includes(o.id)),
+      );
+      row.innerHTML = [{ id: "", label }, ...options]
+        .map(
+          (o) =>
+            `<button type="button" data-${key}="${esc(o.id)}" aria-pressed="${state[key] === o.id}" class="${state[key] === o.id ? "selected" : ""}">${esc(o.label)}</button>`,
+        )
+        .join("");
+    }
+    $("#taskRow").hidden = !state.task;
+  }
+  function renderShortcuts() {
+    const groups = [
+      ["roles", "role", "按岗位找", "network"],
+      ["tasks", "task", "工作场景", "clipboard"],
+    ];
+    $("#quickFind").innerHTML = groups
+      .map(([key, filter, title, symbol]) => {
+        const opts = choices(key).filter((o) =>
+          items.some((x) => x.profile[key].includes(o.id)),
+        );
+        if (!opts.length) return "";
+        return `<div class="finder-row"><h3>${icon(symbol)}${title}</h3><div>${opts.map((o) => `<a href="#library?${filter}=${o.id}">${esc(o.label)}${o.code ? ` <small>${o.code}</small>` : ""}</a>`).join("")}</div></div>`;
+      })
+      .join("");
+    $("#quickFind").hidden = !$("#quickFind").childElementCount;
+    $("#discovery").hidden = false;
+    updateProgress();
+  }
+
+  function updateProgress() {
+    const count = completed.size,
+      total = choices("skills").length;
+    $("#growthLink").innerHTML =
+      `<span class="path-kicker">${icon("trending")} 岗位成长<span>${count} / ${total} 项</span></span><strong>质检员 → 质量工程师</strong><span class="path-go">${count === total ? "回顾六项能力" : count ? "继续能力自查" : "六项能力自查"} ${icon("arrow-right")}</span>`;
+  }
+  function showGrowth(id, scroll = true) {
+    const steps = choices("skills");
+    if (!steps.length) return;
+    const current =
+      choice("skills", id) ||
+      steps.find((x) => !completed.has(x.id)) ||
+      steps[0];
+    const i = steps.indexOf(current),
+      next = steps[i + 1];
+    const material = items
+      .filter((x) => x.profile.skills.includes(current.id))
+      .sort((a, b) => Number(b.kind === "模板") - Number(a.kind === "模板"));
+    const growth = $("#growth");
+    const number = (n) => String(n + 1).padStart(2, "0");
+    const stepLinks = steps
+      .map(
+        (x, n) =>
+          `<a href="#growth?skill=${x.id}" ${x === current ? 'aria-current="step"' : ""}><i class="${completed.has(x.id) ? "done" : ""}">${completed.has(x.id) ? '<span class="sr-only">已掌握</span>' + icon("check-circle") : number(n)}</i><span>${esc(x.label)}<small>${esc(x.goal)}</small></span></a>`,
+      )
+      .join("");
+    growth.innerHTML = `<div class="section-heading"><div class="heading-title"><span class="section-symbol">${icon("trending")}</span><h2 id="growthTitle">质检员 → 质量工程师</h2></div><button type="button" class="text-link" id="foldGrowth">收起 ${icon("arrow-up")}</button></div>
+   <div class="path-box">
+    <div class="path-steps"><div class="path-progress" role="status">已掌握 ${completed.size} / ${steps.length} 项<progress aria-label="能力自查进度" value="${completed.size}" max="${steps.length}"></progress></div>
+    <nav aria-label="选择练习能力">${stepLinks}</nav></div>
+    <article class="path-lesson"><div class="path-case">现场案例 · 零件孔径超差 <span>${number(i)} / ${number(steps.length - 1)}　${esc(current.label)}</span></div>
+     <h3>${esc(current.question)}</h3><p>${esc(current.practice)}</p>
+     <div class="path-outcome"><h4>${icon("clipboard")} 能独立交付什么？</h4><p>${esc(current.outcome)}</p></div>
+     ${material.length ? `<h4>配套资料</h4><div class="path-resources">${material.map((x) => `<a href="#resource=${esc(x.id)}">${icon(x.kind === "模板" ? "file" : "book")}<span>${esc(x.title)}</span><small>${esc(x.kind)}</small>${icon("chevron-right")}</a>`).join("")}</div>` : "<p>此项暂无配套资料，可先按案例练习。</p>"}
+     <div class="path-actions"><button class="primary-btn" type="button" data-complete="${current.id}" aria-pressed="${completed.has(current.id)}">${icon("check-circle")} ${completed.has(current.id) ? "已掌握 · 撤销" : "我能独立完成"}</button>${next ? `<a class="text-link" href="#growth?skill=${next.id}">下一项 · ${esc(next.label)} ${icon("arrow-right")}</a>` : `<a class="text-link" href="#library">回到资料库 ${icon("arrow-right")}</a>`}</div>
+     <small>自查记录随账号保存，可任选一项练习。</small>
+    </article></div>`;
+    growth.hidden = false;
+    const hash = "#growth?skill=" + current.id;
+    if (location.hash !== hash) history.replaceState(null, "", hash);
+    lastRoute = hash;
+    navActive("growth");
+    if (scroll)
+      requestAnimationFrame(() => growth.scrollIntoView({ block: "start" }));
+  }
+  async function markSkill(btn) {
+    const id = btn.dataset.complete,
+      wasCompleted = completed.has(id),
+      session = generation;
+    btn.disabled = true;
+    try {
+      await window.LibraryAccount.request("/api/progress/" + id, {
+        method: wasCompleted ? "DELETE" : "PUT",
+      });
+      if (session !== generation) return;
+      if (wasCompleted) completed.delete(id);
+      else completed.add(id);
+      updateProgress();
+      if (!$("#growth").hidden) {
+        const active = $("[data-complete]").dataset.complete;
+        showGrowth(active, false);
+        if (active === id) $("[data-complete]").focus({ preventScroll: true });
+      }
+      toast(wasCompleted ? "已撤销掌握标记" : "已保存到当前账号");
+    } catch (err) {
+      toast(err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function matchingItems() {
+    const phrase = state.q
+      .trim()
+      .replace(/[？?。！!]+$/, "")
+      .replace(
+        /^(我想找|我需要|怎么回复|如何回复|怎么处理|如何处理|怎么写|如何写)(?=.)/,
+        "",
+      )
+      .replace(
+        /(怎么回复|如何回复|怎么处理|怎么办|怎么填|怎么写|怎么分析)$/,
+        "",
+      );
+    const words = (phrase || state.q).split(/\s+/).map(normal).filter(Boolean);
+    return items.filter(
       (x) =>
-        (state.kind === "全部" || x.kind === state.kind) &&
         (state.topic === "全部" || x.tags.includes(state.topic)) &&
         (!state.savedOnly || saved.has(x.id)) &&
-        words.every((w) =>
-          (
-            x.title +
-            " " +
-            x.kind +
-            " " +
-            x.code +
-            " " +
-            x.text +
-            " " +
-            x.tags.join(" ")
-          )
-            .toLocaleLowerCase()
-            .includes(w),
-        ),
+        (!state.role || x.profile.roles.includes(state.role)) &&
+        (!state.task || x.profile.tasks.includes(state.task)) &&
+        match(x, words),
     );
+  }
+  function filtered(matches) {
+    const list = matches.filter(
+      (x) => state.kind === "全部" || x.kind === state.kind,
+    );
+    if (state.sort === "recommended") list.sort(recommended);
     if (state.sort === "name")
       list.sort((a, b) => a.title.localeCompare(b.title, "zh-CN"));
     if (state.sort === "type")
@@ -252,6 +425,8 @@
     return list;
   }
   function render() {
+    showFilters();
+    const matches = matchingItems();
     $("#filters").innerHTML = kinds
       .map(
         (k) =>
@@ -265,8 +440,8 @@
           (k === "全部" ? "全部资料" : k) +
           "<small>" +
           (k === "全部"
-            ? items.length
-            : items.filter((x) => x.kind === k).length) +
+            ? matches.length
+            : matches.filter((x) => x.kind === k).length) +
           "</small></button>",
       )
       .join("");
@@ -284,7 +459,7 @@
           "</button>",
       )
       .join("");
-    const list = filtered(),
+    const list = filtered(matches),
       pages = Math.max(1, Math.ceil(list.length / pageSize));
     state.page = Math.min(Math.max(1, state.page), pages);
     const start = (state.page - 1) * pageSize,
@@ -294,7 +469,13 @@
     grid.classList.toggle("list-view", state.view === "list");
     $("#totalCount").textContent = items.length + " 份";
     $("#resultCount").innerHTML =
-      (state.savedOnly ? "我的收藏" : "全部资料") +
+      (state.savedOnly
+        ? "我的收藏"
+        : esc(
+            choice("tasks", state.task)?.label ||
+              choice("roles", state.role)?.label ||
+              "全部资料",
+          )) +
       " · 共 <strong>" +
       list.length +
       "</strong> 份" +
@@ -373,6 +554,8 @@
     if (state.q) p.set("q", state.q);
     if (state.kind !== "全部") p.set("kind", state.kind);
     if (state.topic !== "全部") p.set("topic", state.topic);
+    if (state.role) p.set("role", state.role);
+    if (state.task) p.set("task", state.task);
     if (state.savedOnly) p.set("saved", "1");
     if (state.page > 1) p.set("page", state.page);
     if (state.sort !== "recommended") p.set("sort", state.sort);
@@ -387,6 +570,7 @@
     });
   }
   function writeState() {
+    $("#growth").hidden = true;
     lastRoute = libraryHash();
     history.replaceState(null, "", lastRoute);
     navActive(
@@ -414,6 +598,8 @@
       q: "",
       kind: "全部",
       topic: "全部",
+      role: "",
+      task: "",
       savedOnly: false,
       page: 1,
       sort: "recommended",
@@ -571,6 +757,7 @@
       closeDialog();
   });
   function route(initial = false) {
+    clearTimeout(searchTimer);
     const raw = location.hash || "#home";
     let h;
     try {
@@ -583,6 +770,17 @@
       return;
     }
     if (dialog.open) dialog.close();
+    if (h === "#growth" || h.startsWith("#growth?")) {
+      if (!discovery) {
+        scrollLibrary();
+        if (!window.LibraryAccount?.user && !initial)
+          window.LibraryAccount?.open();
+        return;
+      }
+      showGrowth(new URLSearchParams(raw.split("?")[1]).get("skill"));
+      return;
+    }
+    $("#growth").hidden = true;
     if (h === "#home" || h === "#about") {
       navActive(h.slice(1));
       lastRoute = raw;
@@ -602,6 +800,12 @@
     if (h.startsWith("#library")) {
       const p = new URLSearchParams(raw.split("?")[1] || "");
       state.q = (p.get("q") || "").slice(0, 100);
+      state.role = choice("roles", p.get("role"))?.id || "";
+      state.task = choice("tasks", p.get("task"))?.id || "";
+      if (!discovery) {
+        scrollLibrary();
+        return;
+      }
       state.kind = kinds.includes(p.get("kind")) ? p.get("kind") : "全部";
       state.topic = topics.includes(p.get("topic")) ? p.get("topic") : "全部";
       state.savedOnly = p.get("saved") === "1";
@@ -620,10 +824,32 @@
   function showHelp() {
     closeRoute = lastRoute;
     showDialog(
-      '<div class="info-content"><div class="detail-category">PERSONAL LIBRARY / GUIDE</div><h2 id="detailTitle">欢迎来到我的资料库</h2><h3>登录后浏览</h3><p>注册账号后可浏览已发布的资料、阅读说明、预览支持的附件并下载。用户名用于登录，昵称用于展示。忘记密码时可联系站长协助重置。</p><h3>找到你需要的内容</h3><p>支持关键词搜索、分类和主题组合筛选、最新发布及下载量排序、卡片与列表视图。按 / 可聚焦搜索框。</p><h3>收藏与下载</h3><p>点击书签即可收藏，收藏随账号保存。XLSX 可切换工作表预览，PDF、图片、文本和 CSV 也可在线查看。其他 Office 文件和 ZIP 请下载后打开。</p><h3>个人设置</h3><p>点击右上角昵称可修改显示名称和密码、查看收藏或退出登录。</p></div>',
+      '<div class="info-content"><div class="detail-category">PERSONAL LIBRARY / GUIDE</div><h2 id="detailTitle">欢迎来到我的资料库</h2><h3>登录后浏览</h3><p>注册账号后可浏览已发布的资料、阅读说明、预览支持的附件并下载。用户名用于登录，昵称用于展示。忘记密码时可联系站长协助重置。</p><h3>找到你需要的内容</h3><p>首页可选工作场景，或搜索“客诉”“漏检”“量具不准”。资料库可按岗位、分类和主题组合筛选，支持多种排序和两种视图。按 / 可聚焦搜索框。</p><h3>岗位成长</h3><p>在“质检员 → 质量工程师”中选择一项练习，对照交付成果自查。进度随账号保存，点击已掌握可以撤销。</p><h3>收藏与下载</h3><p>点击书签即可收藏，收藏随账号保存。XLSX 可切换工作表预览，PDF、图片、文本和 CSV 也可在线查看。其他 Office 文件和 ZIP 请下载后打开。</p><h3>个人设置</h3><p>点击右上角昵称可修改显示名称和密码、查看收藏或退出登录。</p></div>',
     );
   }
   document.addEventListener("click", async (e) => {
+    const mark = e.target.closest("[data-complete]");
+    if (mark) return markSkill(mark);
+    if (e.target.closest("#foldGrowth")) {
+      $("#growth").hidden = true;
+      lastRoute = "#home";
+      history.replaceState(null, "", lastRoute);
+      navActive("home");
+      $("#discovery").scrollIntoView();
+      $("#growthLink").focus({ preventScroll: true });
+      return;
+    }
+    const option = e.target.closest("[data-role],[data-task]");
+    if (option) {
+      if (option.hasAttribute("data-role")) {
+        state.role = option.dataset.role;
+        state.task = "";
+      } else state.task = option.dataset.task;
+      state.page = 1;
+      render();
+      writeState();
+      return;
+    }
     const save = e.target.closest("[data-save]");
     if (save) {
       toggleSave(save.dataset.save);
@@ -696,6 +922,8 @@
   $("#searchInput").addEventListener("input", () => {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
+      state.role = "";
+      state.task = "";
       state.q = $("#searchInput").value.trim();
       state.page = 1;
       render();
@@ -706,6 +934,8 @@
     e.preventDefault();
     clearTimeout(searchTimer);
     state.q = $("#searchInput").value.trim();
+    state.role = "";
+    state.task = "";
     state.page = 1;
     render();
     writeState();
@@ -793,7 +1023,7 @@
   $("#updateNotice").onclick = () => {
     closeRoute = lastRoute;
     showDialog(
-      '<div class="info-content"><div class="detail-category">WHAT’S NEW</div><h2 id="detailTitle">我的质量工程资料库</h2><p>会员资料库上线：登录后浏览、预览与下载，收藏随账号保存，模板和资料持续更新。</p><ul><li>统一放大字体，提高文字对比度。</li><li>支持最新发布与下载量排序。</li><li>资料详情包含版本、附件信息与预览。</li><li>独立管理端负责上传、发布和用户管理。</li></ul></div>',
+      '<div class="info-content"><div class="detail-category">WHAT’S NEW</div><h2 id="detailTitle">我的质量工程资料库</h2><p>新增岗位与工作场景导航，支持使用日常说法搜索。</p><ul><li>岗位成长：六项能力练习，进度随账号保存。</li><li>支持最新发布与下载量排序。</li><li>资料详情包含版本、附件信息与预览。</li><li>独立管理端负责上传、发布和用户管理。</li></ul></div>',
     );
   };
   function onScroll() {
@@ -803,6 +1033,7 @@
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("hashchange", () => route());
   function renderAll() {
+    renderShortcuts();
     const pathLinks = document.querySelectorAll(".learning-panel a");
     pathLinks.forEach(
       (link) =>
@@ -845,17 +1076,37 @@
         window.LibraryAccount.request("/api/favorites"),
       ]);
       if (generation !== current || !window.LibraryAccount.user) return;
+      discovery = data.discovery;
+      completed.clear();
+      data.completed.forEach((key) => {
+        if (choice("skills", key)) completed.add(key);
+      });
       items = data.items;
+      for (const item of items) item.search = makeIndex(item);
       saved.clear();
       favorites.ids.forEach((id) => saved.add(id));
       renderAll();
     } catch (e) {
+      if (generation !== current) return;
       $("#libraryGate").hidden = false;
       $("#libraryGate p").textContent = e.message;
     }
   };
   window.lockLibrary = () => {
     generation++;
+    clearTimeout(searchTimer);
+    discovery = null;
+    completed.clear();
+    $("#growth").hidden = true;
+    $("#discovery").hidden = true;
+    for (const id of [
+      "growth",
+      "growthLink",
+      "quickFind",
+      "roleFilters",
+      "taskFilters",
+    ])
+      $("#" + id).replaceChildren();
     items = [];
     saved.clear();
     $("#featured").hidden = true;
@@ -872,7 +1123,9 @@
   document.addEventListener("accountchange", (e) => {
     if (
       !e.detail &&
-      /^#(resource=|library|methods|templates|category=)/.test(location.hash)
+      /^#(resource=|library|growth|methods|templates|category=)/.test(
+        location.hash,
+      )
     )
       scrollLibrary();
   });

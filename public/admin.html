@@ -8,9 +8,9 @@
     <link rel="icon" href="assets/q-mark.svg" />
     <link rel="stylesheet" href="catalog-site.css?v=library-2.2" />
     <link rel="stylesheet" href="library-v2.css?v=library-2.2" />
-    <link rel="stylesheet" href="admin.css?v=library-2.2" />
+    <link rel="stylesheet" href="admin.css?v=paths-1" />
     <script src="account.js?v=library-2.2" defer></script>
-    <script src="admin.js?v=library-2.2" defer></script>
+    <script src="admin.js?v=paths-1" defer></script>
   </head>
   <body data-page="admin">
     <header class="admin-header">
@@ -62,7 +62,7 @@
               ><input
                 id="adminSearch"
                 type="search"
-                placeholder="搜索标题、分类或标签" /></label
+                placeholder="搜索标题、标签、岗位或场景" /></label
             ><select id="statusFilter" aria-label="资料状态">
               <option value="all">所有状态</option>
               <option value="published">已发布</option>
@@ -128,8 +128,23 @@
           >标签<input
             name="tags"
             maxlength="200"
-            placeholder="用逗号分隔，如：问题闭环,文件模板,根因分析" /></label
-        ><label class="wide"
+            placeholder="用逗号分隔，如：问题闭环,文件模板,根因分析"
+        /></label>
+        <details class="wide editor-discovery" open>
+          <summary>岗位与成长导航 <span>选填 · 可多选</span></summary>
+          <div id="assignmentFields"></div>
+          <label
+            >搜索别名<input
+              name="aliases"
+              maxlength="550"
+              placeholder="如：客诉、客户投诉、8D 报告"
+            /><small
+              >逗号或顿号分隔，最多 16 个，每个不超过 32
+              字。未选归属的资料仍可在资料库中找到。</small
+            ></label
+          >
+        </details>
+        <label class="wide"
           >附件（单份最大 10 MB）<input
             type="file"
             name="file"

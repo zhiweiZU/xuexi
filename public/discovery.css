@@ -1,0 +1,476 @@
+/* Member navigation extends the catalogue's existing light/dark tokens. */
+.signed-in .announcement {
+  margin-bottom: 20px;
+}
+#discovery {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 18px;
+  margin: 0 0 36px;
+}
+#quickFind,
+.path-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+#quickFind {
+  padding: 3px 21px;
+}
+.finder-row,
+.finder-row h3,
+.finder-row > div,
+.path-kicker,
+.path-go,
+.path-actions,
+.path-outcome h4,
+.path-resources a,
+.path-steps a,
+.path-progress,
+.path-case {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.finder-row {
+  gap: 20px;
+  min-height: 65px;
+  padding: 10px 0;
+}
+.finder-row + .finder-row {
+  border-top: 1px dashed var(--line);
+}
+.finder-row h3 {
+  color: var(--accent);
+  flex-shrink: 0;
+  font-size: 16px;
+  gap: 9px;
+}
+.finder-row > div {
+  flex-wrap: wrap;
+  gap: 7px 8px;
+}
+.finder-row a {
+  font-size: 15px;
+  color: var(--ink);
+  font-weight: 550;
+  background: var(--paper);
+  border-radius: 7px;
+  padding: 6px 12px;
+  line-height: 1.7;
+}
+.finder-row small {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+.finder-row a:hover,
+.path-resources a:hover,
+.path-steps a:hover {
+  background: var(--tint);
+  color: var(--accent);
+}
+#growthLink {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 6px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 19px 23px;
+  border-radius: var(--radius);
+  color: #fff;
+  background: linear-gradient(112deg, #113e39, #17664e);
+  box-shadow: var(--shadow);
+}
+#growthLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: repeating-radial-gradient(
+    circle at 110% 115%,
+    transparent 0 14px,
+    #b0f3d71d 15px 16px,
+    transparent 17px 24px
+  );
+  mask-image: linear-gradient(90deg, transparent 15%, black);
+}
+#growthLink:hover {
+  background: linear-gradient(112deg, #174f45, #187457);
+}
+#growthLink strong {
+  font-size: 20px;
+  line-height: 1.65;
+}
+.path-kicker {
+  color: #cbf6de;
+  width: 100%;
+  font-size: 15px;
+  gap: 7px;
+}
+.path-kicker > span {
+  margin-left: auto;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.path-go {
+  color: #c2f4d8;
+  font-size: 15px;
+  gap: 6px;
+  font-weight: 600;
+}
+.path-go svg {
+  width: 17px;
+}
+#growth {
+  margin: 0 0 42px;
+}
+#growth .section-heading {
+  margin-bottom: 18px;
+}
+.path-box {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  overflow: hidden;
+}
+.path-steps {
+  padding: 18px;
+  border-right: 1px solid var(--line);
+  background: color-mix(in srgb, var(--tint) 36%, var(--surface));
+}
+.path-progress {
+  font-size: 15px;
+  margin: 4px 10px 16px;
+  color: var(--accent);
+  font-weight: 600;
+  justify-content: space-between;
+}
+.path-progress progress {
+  height: 9px;
+  width: 39%;
+  accent-color: var(--accent);
+}
+.path-steps nav {
+  display: grid;
+  gap: 5px;
+}
+.path-steps a {
+  gap: 14px;
+  padding: 11px 15px;
+  border-radius: 10px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.path-steps a[aria-current] {
+  background: var(--tint);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.path-steps small {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+.path-steps i {
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--accent);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font:
+    600 14px "Segoe UI",
+    sans-serif;
+  flex-shrink: 0;
+}
+.path-steps a[aria-current] i,
+.path-steps i.done {
+  color: var(--surface);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.path-lesson {
+  padding: 26px 32px;
+  min-width: 0;
+}
+.path-case {
+  font-size: 15px;
+  color: var(--accent);
+  font-weight: 600;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+}
+.path-lesson h3 {
+  font-size: 24px;
+  line-height: 1.5;
+  margin: 8px 0;
+}
+.path-lesson p {
+  font-size: 17px;
+  color: var(--ink);
+  line-height: 1.85;
+}
+.path-lesson h4 {
+  font-size: 17px;
+  margin: 0 0 5px;
+  font-weight: 650;
+}
+.path-outcome {
+  margin: 16px 0;
+  padding: 14px 19px;
+  border-radius: 10px;
+  background: var(--tint);
+}
+.path-outcome h4 {
+  color: var(--accent);
+  gap: 7px;
+}
+.path-resources a {
+  padding: 10px 5px;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+  font-weight: 550;
+  line-height: 1.6;
+}
+.path-resources a span {
+  overflow-wrap: anywhere;
+}
+.path-resources a svg {
+  width: 18px;
+  color: var(--accent);
+}
+.path-resources small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+  flex-shrink: 0;
+}
+.path-actions {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 22px 0 8px;
+}
+.path-actions .primary-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+}
+.path-actions .primary-btn[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.path-actions .text-link,
+#growth .text-link {
+  font-size: 15px;
+}
+.path-lesson > small {
+  color: var(--muted);
+  font-size: 14px;
+}
+#roleFilters button,
+#taskFilters button {
+  font-size: 15px;
+}
+@media (max-width: 1150px) {
+  #discovery {
+    grid-template-columns: minmax(0, 1fr) 245px;
+    gap: 13px;
+  }
+  #quickFind {
+    padding: 6px 14px;
+  }
+  .finder-row {
+    gap: 13px;
+  }
+  .finder-row a {
+    padding: 6px 10px;
+  }
+  .finder-row small {
+    display: none;
+  }
+  .path-box {
+    grid-template-columns: 230px minmax(0, 1fr);
+  }
+  .path-steps {
+    padding: 12px;
+  }
+  .path-lesson {
+    padding: 22px;
+  }
+  .path-steps a {
+    padding: 11px;
+  }
+  .desktop-nav {
+    gap: 14px;
+  }
+  .nav-actions #accountButton {
+    max-width: 126px;
+  }
+}
+@media (max-width: 940px) {
+  #discovery {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin: 0 0 28px;
+  }
+  #growthLink {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 15px;
+    padding: 13px 19px;
+  }
+  .path-kicker {
+    grid-column: 1/-1;
+  }
+  .path-go {
+    justify-self: end;
+  }
+  .path-box {
+    grid-template-columns: 1fr;
+  }
+  .path-steps {
+    border: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .path-steps nav {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .path-progress {
+    margin: 2px 5px 10px;
+  }
+  .path-progress progress {
+    width: 55%;
+  }
+  .path-steps a {
+    font-size: 16px;
+    gap: 8px;
+  }
+  .path-steps i {
+    width: 26px;
+    height: 26px;
+  }
+  .path-steps small {
+    display: none;
+  }
+}
+
+@media (max-width: 740px) {
+  .finder-row {
+    display: block;
+  }
+  .finder-row h3 {
+    margin-bottom: 7px;
+    font-size: 15px;
+  }
+  .finder-row > div {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+  .finder-row:last-child > div {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .finder-row a {
+    font-size: 15px;
+    text-align: center;
+    padding: 7px 3px;
+  }
+  #growthLink strong {
+    font-size: 17px;
+  }
+  #growthLink {
+    padding: 12px 14px;
+    gap: 2px 5px;
+  }
+  .path-go {
+    font-size: 14px;
+  }
+  .path-steps nav {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .path-steps a {
+    padding: 7px;
+    font-size: 15px;
+  }
+  .path-lesson {
+    padding: 15px;
+  }
+  .path-lesson h3 {
+    font-size: 20px;
+  }
+  .path-lesson p {
+    font-size: 16px;
+  }
+  .path-outcome {
+    padding: 12px;
+  }
+  .path-actions .primary-btn {
+    padding: 9px 11px;
+    font-size: 15px;
+  }
+  .path-actions .text-link {
+    font-size: 14px;
+  }
+  #growth .section-heading h2 {
+    font-size: 19px;
+  }
+  .path-case {
+    font-size: 14px;
+  }
+  #roleFilters,
+  #taskFilters {
+    display: flex;
+    flex-wrap: wrap;
+    overflow: visible;
+    white-space: normal;
+  }
+  #roleFilters button,
+  #taskFilters button {
+    font-size: 14px;
+    padding: 6px 9px;
+  }
+}
+@media (max-width: 405px) {
+  #growthLink {
+    grid-template-columns: 1fr;
+  }
+  .path-go {
+    justify-self: start;
+  }
+  .path-steps a {
+    padding: 7px 3px;
+    gap: 5px;
+  }
+  .path-steps i {
+    font-size: 13px;
+  }
+  .finder-row a {
+    font-size: 14px;
+  }
+  #growth .section-symbol {
+    display: none;
+  }
+  .path-case {
+    display: grid;
+  }
+  .path-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .path-actions a,
+  .path-actions button {
+    justify-content: center;
+    min-height: 40px;
+  }
+}

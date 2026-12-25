@@ -13,6 +13,12 @@
             "'": "&#39;",
           })[c],
       );
+  const groupLabels = {
+    roles: "适用岗位",
+    tasks: "工作场景",
+    skills: "成长能力",
+  };
+  let discovery;
   let tab = "resources",
     items = [],
     users = [],
@@ -88,7 +94,18 @@
       const list = items.filter(
         (x) =>
           (status === "all" || x.status === status) &&
-          (x.title + " " + x.kind + " " + x.tags.join(" "))
+          [
+            x.title,
+            x.kind,
+            ...x.tags,
+            ...x.profile.aliases,
+            ...Object.keys(groupLabels).flatMap((key) =>
+              discovery[key]
+                .filter((opt) => x.profile[key].includes(opt.id))
+                .map((opt) => opt.label + " " + (opt.code || "")),
+            ),
+          ]
+            .join(" ")
             .toLowerCase()
             .includes(q),
       );
@@ -217,9 +234,11 @@
     $("#refreshData").disabled = true;
     try {
       await stats();
-      if (tab === "resources")
-        items = (await api("/api/admin/resources")).items;
-      else if (tab === "users")
+      if (tab === "resources") {
+        const data = await api("/api/admin/resources");
+        items = data.items;
+        discovery = data.discovery;
+      } else if (tab === "users")
         users = (
           await api(
             "/api/admin/users?q=" +
@@ -241,6 +260,7 @@
     }
   }
   function openEditor(resourceId) {
+    if (!discovery) return toast("请等待资料加载完成后重试。");
     const form = $("#resourceForm");
     form.reset();
     const x = items.find((x) => x.id === resourceId);
@@ -252,6 +272,30 @@
     form.elements.summary.value = x?.text || "";
     form.elements.content.value = x?.content || "";
     form.elements.tags.value = x?.tags.join(", ") || "";
+    form.elements.aliases.value = x?.profile.aliases.join("、") || "";
+    $("#assignmentFields").innerHTML = Object.entries(groupLabels)
+      .map(
+        ([key, label]) =>
+          "<fieldset><legend>" +
+          label +
+          "</legend><div>" +
+          discovery[key]
+            .map(
+              (opt) =>
+                '<label><input type="checkbox" name="' +
+                key +
+                '" value="' +
+                esc(opt.id) +
+                '" ' +
+                (x?.profile[key].includes(opt.id) ? "checked" : "") +
+                ">" +
+                esc(opt.label) +
+                "</label>",
+            )
+            .join("") +
+          "</div></fieldset>",
+      )
+      .join("");
     form.elements.status.value = x?.status || "draft";
     form.elements.featured.checked = !!x?.featured;
     $("#currentFile").textContent = x?.fileName
@@ -267,7 +311,8 @@
   $("#resourceForm").onsubmit = async (e) => {
     e.preventDefault();
     const form = e.target,
-      values = Object.fromEntries(new FormData(form)),
+      fields = new FormData(form),
+      values = Object.fromEntries(fields),
       file = form.elements.file.files[0],
       button = $("#saveResource");
     if (file && file.size > 10 * 1024 * 1024) {
@@ -285,6 +330,12 @@
         summary: values.summary,
         content: values.content,
         tags: values.tags,
+        profile: {
+          roles: fields.getAll("roles"),
+          tasks: fields.getAll("tasks"),
+          skills: fields.getAll("skills"),
+          aliases: values.aliases,
+        },
         status: values.status,
         featured: form.elements.featured.checked,
       }),

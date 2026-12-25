@@ -24,8 +24,9 @@
           localStorage.getItem("q-theme") === "dark" ? "dark" : "light";
       } catch (e) {}
     </script>
-    <script src="catalog-site.js?v=library-2.2" defer></script>
+    <script src="catalog-site.js?v=paths-1" defer></script>
     <link rel="stylesheet" href="library-v2.css?v=library-2.2" />
+    <link rel="stylesheet" href="discovery.css?v=paths-1" />
     <script src="account.js?v=library-2.2" defer></script>
   </head>
   <body>
@@ -39,6 +40,7 @@
         <nav class="desktop-nav" aria-label="主导航">
           <a href="#home" class="nav-link active" data-nav="home">首页</a>
           <a href="#library" class="nav-link" data-nav="library">资料库</a>
+          <a href="#growth" class="nav-link" data-nav="growth">岗位成长</a>
           <a href="#methods" class="nav-link" data-nav="methods">方法卡</a>
           <a href="#templates" class="nav-link" data-nav="templates"
             >模板下载</a
@@ -82,8 +84,8 @@
       </div>
       <nav id="mobileNav" class="mobile-nav" aria-label="手机导航" hidden>
         <a href="#home">首页</a><a href="#library">资料库</a
-        ><a href="#methods">方法卡</a><a href="#templates">模板下载</a
-        ><a href="#about">关于本站</a
+        ><a href="#growth">岗位成长</a><a href="#methods">方法卡</a
+        ><a href="#templates">模板下载</a><a href="#about">关于本站</a
         ><button type="button" data-account>我的账号</button>
       </nav>
     </header>
@@ -107,7 +109,7 @@
               id="searchInput"
               type="search"
               aria-label="搜索质量工程资料"
-              placeholder="搜索资料、方法或工具，如 8D、SPC、PFMEA…"
+              placeholder="搜索问题、方法或模板，如客诉、8D、SPC…"
               autocomplete="off"
               maxlength="100"
             />
@@ -160,7 +162,7 @@
           <span class="announcement-label"
             ><span data-icon="megaphone"></span> 站点公告</span
           >
-          <p>会员资料库已上线，登录后即可浏览、预览和下载资料。</p>
+          <p>新增岗位导航与能力自查，登录后可按工作场景查找资料和模板。</p>
           <button type="button" id="updateNotice">
             查看更新 <span data-icon="chevron-right"></span>
           </button>
@@ -180,6 +182,11 @@
             登录 / 注册，进入资料库 <span data-icon="arrow-right"></span>
           </button>
         </section>
+        <section id="discovery" aria-label="岗位和场景导航" hidden>
+          <div id="quickFind"></div>
+          <a href="#growth" id="growthLink"></a>
+        </section>
+        <section id="growth" aria-labelledby="growthTitle" hidden></section>
         <section
           hidden
           class="featured-section"
@@ -221,6 +228,22 @@
             </button>
           </div>
           <div class="filter-panel">
+            <div class="filter-row">
+              <span class="filter-label">适用岗位</span>
+              <div
+                id="roleFilters"
+                class="filter-options"
+                aria-label="适用岗位"
+              ></div>
+            </div>
+            <div class="filter-row" id="taskRow" hidden>
+              <span class="filter-label">工作场景</span>
+              <div
+                id="taskFilters"
+                class="filter-options"
+                aria-label="工作场景"
+              ></div>
+            </div>
             <div class="filter-row">
               <span class="filter-label">内容分类</span>
               <div

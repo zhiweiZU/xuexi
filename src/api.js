@@ -1,4 +1,5 @@
-import { schema } from "./schema.js";
+import { schema, discoverySchema } from "./schema.js";
+import { discovery, profileFor, sanitizeProfile } from "./discovery.js";
 import { seeds, seedFiles } from "./seed.js";
 import {
   currentUser,
@@ -95,10 +96,18 @@ export async function initialize(db) {
           "INSERT OR IGNORE INTO app_meta(key,value) VALUES('schema_version','1')",
         )
         .run();
-    })().catch((e) => {
-      ready = null;
-      throw e;
-    });
+    })()
+      .then(async () => {
+        const version = await db
+          .prepare("SELECT value FROM app_meta WHERE key='discovery_version'")
+          .first();
+        if (!version)
+          await db.batch(discoverySchema.map((sql) => db.prepare(sql)));
+      })
+      .catch((e) => {
+        ready = null;
+        throw e;
+      });
   return ready;
 }
 async function body(request) {
@@ -180,6 +189,7 @@ function resource(r) {
     text: r.summary,
     content: r.content,
     tags: parsed(r.tags),
+    profile: r.profile ? sanitizeProfile(parsed(r.profile)) : profileFor(r.id),
     steps: parsed(r.steps),
     tip: r.tip,
     code:
@@ -209,7 +219,7 @@ function resource(r) {
   };
 }
 const selectResource =
-  "SELECT r.*, f.name AS file_name, f.size AS file_size, f.mime AS file_mime FROM resources r LEFT JOIN files f ON f.id=r.file_id";
+  "SELECT r.*, d.profile, f.name AS file_name, f.size AS file_size, f.mime AS file_mime FROM resources r LEFT JOIN files f ON f.id=r.file_id LEFT JOIN resource_discovery d ON d.resource_id=r.id";
 function metadata(d) {
   const title = clean(d.title, 120),
     kind = clean(d.kind, 30);
@@ -340,49 +350,61 @@ async function upload(request, db, existing) {
   const resourceId = existing?.id || id(),
     time = now();
   try {
-    if (existing)
-      await db
-        .prepare(
-          "UPDATE resources SET title=?,kind=?,summary=?,content=?,tags=?,featured=?,status=?,file_id=?,version=?,updated_at=? WHERE id=?",
-        )
-        .bind(
-          m.title,
-          m.kind,
-          m.summary,
-          m.content,
-          m.tags,
-          m.featured,
-          m.status,
-          fileId,
-          m.version,
-          time,
-          resourceId,
-        )
-        .run();
-    else
-      await db
-        .prepare(
-          "INSERT INTO resources(id,title,kind,summary,content,tags,featured,status,file_id,version,code,english,tone,icon,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-        )
-        .bind(
-          resourceId,
-          m.title,
-          m.kind,
-          m.summary,
-          m.content,
-          m.tags,
-          m.featured,
-          m.status,
-          fileId,
-          m.version,
-          m.kind === "模板" ? "TEMPLATE" : "DOC",
-          "PERSONAL COLLECTION",
-          "green",
-          "file",
-          time,
-          time,
-        )
-        .run();
+    const write = existing
+      ? db
+          .prepare(
+            "UPDATE resources SET title=?,kind=?,summary=?,content=?,tags=?,featured=?,status=?,file_id=?,version=?,updated_at=? WHERE id=?",
+          )
+          .bind(
+            m.title,
+            m.kind,
+            m.summary,
+            m.content,
+            m.tags,
+            m.featured,
+            m.status,
+            fileId,
+            m.version,
+            time,
+            resourceId,
+          )
+      : db
+          .prepare(
+            "INSERT INTO resources(id,title,kind,summary,content,tags,featured,status,file_id,version,code,english,tone,icon,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+          )
+          .bind(
+            resourceId,
+            m.title,
+            m.kind,
+            m.summary,
+            m.content,
+            m.tags,
+            m.featured,
+            m.status,
+            fileId,
+            m.version,
+            m.kind === "模板" ? "TEMPLATE" : "DOC",
+            "PERSONAL COLLECTION",
+            "green",
+            "file",
+            time,
+            time,
+          );
+    // Editors opened before this update omit profile; preserve their existing assignments.
+    if (
+      data.profile &&
+      typeof data.profile === "object" &&
+      !Array.isArray(data.profile)
+    ) {
+      await db.batch([
+        write,
+        db
+          .prepare(
+            "INSERT INTO resource_discovery(resource_id,profile) VALUES (?,?) ON CONFLICT(resource_id) DO UPDATE SET profile=excluded.profile",
+          )
+          .bind(resourceId, JSON.stringify(sanitizeProfile(data.profile))),
+      ]);
+    } else await write.run();
   } catch (e) {
     if (createdFile)
       await db.prepare("DELETE FROM files WHERE id=?").bind(createdFile).run();
@@ -496,7 +518,7 @@ export async function api(request, env, ctx) {
   )
     fail(403, "请求来源验证失败，请刷新后重试。");
   if (path === "/api/health")
-    return json({ ok: true, version: "personal-library-2" });
+    return json({ ok: true, version: "personal-library-2.3" });
   if (path === "/api/auth/session" && method === "GET") {
     const u = await currentUser(request, db);
     return json({ user: u ? safeUser(u) : null });
@@ -679,7 +701,35 @@ export async function api(request, env, ctx) {
           " WHERE r.status='published' ORDER BY r.featured DESC,r.updated_at DESC,r.id",
       )
       .all();
-    return json({ items: r.results.map(resource), kinds });
+    const progress = await db
+      .prepare("SELECT skill_id FROM skill_progress WHERE user_id=?")
+      .bind(user.id)
+      .all();
+    return json({
+      items: r.results.map(resource),
+      kinds,
+      discovery,
+      completed: progress.results.map((row) => row.skill_id),
+    });
+  }
+  const skill = path.match(/^\/api\/progress\/([a-z]+)$/);
+  if (skill && ["PUT", "DELETE"].includes(method)) {
+    if (!discovery.skills.some((x) => x.id === skill[1]))
+      fail(404, "未找到这项能力。");
+    if (method === "PUT") {
+      await db
+        .prepare(
+          "INSERT OR IGNORE INTO skill_progress(user_id,skill_id,completed_at) VALUES (?,?,?)",
+        )
+        .bind(user.id, skill[1], now())
+        .run();
+    } else {
+      await db
+        .prepare("DELETE FROM skill_progress WHERE user_id=? AND skill_id=?")
+        .bind(user.id, skill[1])
+        .run();
+    }
+    return json({ ok: true });
   }
   const fm = path.match(/^\/api\/resources\/([^/]+)\/(download|preview)$/);
   if (fm && ["GET", "HEAD"].includes(method)) {
@@ -746,7 +796,7 @@ export async function api(request, env, ctx) {
     const r = await db
       .prepare(selectResource + " ORDER BY r.updated_at DESC")
       .all();
-    return json({ items: r.results.map(resource), kinds });
+    return json({ items: r.results.map(resource), kinds, discovery });
   }
   if (path === "/api/admin/resources" && method === "POST") {
     await limit(db, "upload:" + user.id, 100, 3600000);

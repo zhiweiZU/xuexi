@@ -11,3 +11,9 @@ export const schema = [
   "CREATE TABLE IF NOT EXISTS rate_limits (key TEXT PRIMARY KEY, hits INTEGER NOT NULL, expires_at INTEGER NOT NULL)",
   "CREATE TABLE IF NOT EXISTS audit_log (id TEXT PRIMARY KEY, user_id TEXT, action TEXT NOT NULL, target TEXT, created_at TEXT NOT NULL)",
 ];
+
+export const discoverySchema = [
+  "CREATE TABLE IF NOT EXISTS resource_discovery (resource_id TEXT PRIMARY KEY REFERENCES resources(id) ON DELETE CASCADE, profile TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS skill_progress (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, skill_id TEXT NOT NULL, completed_at TEXT NOT NULL, PRIMARY KEY(user_id, skill_id))",
+  "INSERT OR IGNORE INTO app_meta(key, value) VALUES('discovery_version', '1')",
+];
