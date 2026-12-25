@@ -20,9 +20,9 @@
     <title>质量工程资料库 · Q-Workbench</title>
     <script src="theme.js?v=2.6"></script>
     <script src="growth-center.js?v=2.6" defer></script>
-    <script src="catalog-site.js?v=2.6" defer></script>
+    <script src="catalog-site.js?v=2.6.1" defer></script>
     <link rel="stylesheet" href="library-v2.css?v=library-2.2" />
-    <link rel="stylesheet" href="discovery.css?v=stable-1" />
+    <link rel="stylesheet" href="discovery.css?v=2.6.1" />
     <link rel="stylesheet" href="resource-cards.css?v=covers-1" />
     <link rel="stylesheet" href="theme.css?v=2.6" />
     <link rel="stylesheet" href="growth-center.css?v=2.6" />
@@ -220,6 +220,23 @@
         </section>
         <section
           hidden
+          class="featured-section"
+          id="featured"
+          aria-labelledby="featuredTitle"
+        >
+          <div class="section-heading">
+            <div class="heading-title">
+              <span class="section-symbol" data-icon="sparkles"></span>
+              <h2 id="featuredTitle">精选阅读</h2>
+            </div>
+            <a class="text-link" href="#library"
+              >探索全部资料 <span data-icon="arrow-right"></span
+            ></a>
+          </div>
+          <div id="featuredGrid" class="featured-grid"></div>
+        </section>
+        <section
+          hidden
           class="library-section"
           id="library"
           aria-labelledby="libraryTitle"
@@ -412,23 +429,6 @@
             查看更新 <span data-icon="chevron-right"></span>
           </button>
         </div>
-        <section
-          hidden
-          class="featured-section"
-          id="featured"
-          aria-labelledby="featuredTitle"
-        >
-          <div class="section-heading">
-            <div class="heading-title">
-              <span class="section-symbol" data-icon="sparkles"></span>
-              <h2 id="featuredTitle">精选阅读</h2>
-            </div>
-            <a class="text-link" href="#library"
-              >探索全部资料 <span data-icon="arrow-right"></span
-            ></a>
-          </div>
-          <div id="featuredGrid" class="featured-grid"></div>
-        </section>
         <section class="bottom-banner" id="about">
           <div>
             <span class="eyebrow">BUILT FOR BETTER QUALITY</span>

@@ -749,6 +749,72 @@ html,
 .study-body {
   overflow-anchor: none;
 }
+#featured {
+  padding-top: 24px;
+}
+#featured .cover-pfmea .cover-illustration {
+  width: 41%;
+}
+#featured .feature-card:hover {
+  transform: none;
+  border-color: var(--accent);
+}
+/* A compact two-by-two shelf keeps the filters within reach on small screens. */
+@media (max-width: 940px) {
+  #featured {
+    padding-top: 16px;
+  }
+  #featured .section-heading {
+    margin-bottom: 10px;
+  }
+  #featuredGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  #featured .feature-cover {
+    height: 84px;
+    padding: 12px;
+  }
+  #featured .cover-number,
+  #featured .feature-eyebrow,
+  #featured .feature-body > p,
+  #featured .feature-bottom {
+    display: none;
+  }
+  #featured .feature-body {
+    padding: 10px 12px;
+    justify-content: center;
+  }
+  #featured h3 {
+    font-size: 16px;
+    line-height: 1.45;
+    margin: 0;
+  }
+}
+@media (max-width: 520px) {
+  #featured .feature-cover {
+    height: 68px;
+    padding: 10px;
+  }
+  #featured .cover-code {
+    font-size: clamp(21px, 6.4vw, 30px);
+    letter-spacing: -0.04em;
+  }
+  #featured .feature-body {
+    padding: 9px;
+  }
+  #featured h3 {
+    font-size: 14px;
+    text-wrap: balance;
+  }
+  #featured .section-heading {
+    gap: 6px;
+  }
+  #featured .text-link {
+    gap: 4px;
+    font-size: 14px;
+  }
+}
 #library {
   padding-top: 26px;
 }

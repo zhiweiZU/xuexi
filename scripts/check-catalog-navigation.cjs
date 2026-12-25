@@ -81,7 +81,40 @@ async function check(browser, width, height) {
     width > 940
       ? p.click('[data-role="' + id + '"]')
       : p.selectOption("#roleSelect", id);
-  await p.evaluate(() => window.scrollTo(0, 120));
+  const featured = p.locator("#featuredGrid .feature-card");
+  assert.equal(await featured.count(), 4);
+  assert(
+    await p.evaluate(() => {
+      const box = (sel) => document.querySelector(sel).getBoundingClientRect();
+      return (
+        box("#searchForm").bottom <= box("#featured").top &&
+        box("#featured").bottom <= box("#library").top &&
+        document.documentElement.scrollWidth <= innerWidth
+      );
+    }),
+    "featured reading fits between search and filters",
+  );
+  const homeY = await y();
+  await featured.first().click();
+  await p.waitForSelector("#detailDialog[open]");
+  await p.goBack();
+  await p.waitForSelector("#detailDialog", { state: "hidden" });
+  await atRest();
+  assert.equal(await y(), homeY, "return to featured reading");
+  assert(await featured.first().evaluate((el) => el === document.activeElement));
+  await p.fill("#searchInput", "SPC");
+  await p.waitForURL("**/#library?q=SPC");
+  assert.equal(await y(), homeY, "typing in search");
+  await p.press("#searchInput", "Enter");
+  await atRest();
+  assert((await top()) + 180 <= height, "search results in view");
+  assert(Number(await count()) < items.length);
+  await p.evaluate(() => window.scrollTo(0, 0));
+  await atRest();
+  await p.click('#featured a[href="#library"]');
+  await atRest();
+  assert.equal(Number(await count()), items.length);
+  assert((await top()) + 180 <= height, "all resources in view");
   const start = await y(),
     gridTop = await top();
   for (const id of ["qc", "lead", "cqe", "pqe", "sqe", "system", "qc"]) {

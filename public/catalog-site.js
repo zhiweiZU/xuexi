@@ -803,7 +803,11 @@
   function revealLibrary() {
     const target = discovery ? $("#library") : $("#libraryGate");
     const top = target.getBoundingClientRect().top;
-    if (top < $("#topbar").offsetHeight || top > innerHeight - 155)
+    // Leave room for two list rows below the filters on explicit navigation.
+    const visibleUntil = discovery
+      ? $("#libraryGrid").getBoundingClientRect().top + 190
+      : top + 155;
+    if (top < $("#topbar").offsetHeight || visibleUntil > innerHeight)
       target.scrollIntoView({ behavior: "instant", block: "start" });
   }
   function resetState() {
