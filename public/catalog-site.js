@@ -263,7 +263,13 @@
     return words.every((w) => x.search.some((term) => term.includes(w)));
   }
   function recommended(a, b) {
-    const task = choice("tasks", state.task);
+    const isComplaint = /^(客诉|客怨|客户投诉|客诉回复|回复客户投诉)$/.test(
+      normal(searchPhrase()),
+    );
+    const task = choice(
+      "tasks",
+      state.task || (isComplaint ? "complaint" : ""),
+    );
     if (task) {
       const priority = (x) =>
         x.id === task.primary ? 0 : x.kind === "模板" ? 1 : 2;
@@ -271,7 +277,7 @@
     }
     if (state.q) {
       const score = (x) =>
-        (normal(x.title).includes(normal(state.q)) ? 0 : 2) +
+        (normal(x.title).includes(normal(searchPhrase())) ? 0 : 2) +
         (x.kind === "模板" ? 0 : 1);
       return score(a) - score(b);
     }
@@ -1317,7 +1323,7 @@
   $("#updateNotice").onclick = () => {
     closeRoute = lastRoute;
     showDialog(
-      '<div class="info-content"><div class="detail-category">WHAT’S NEW</div><h2 id="detailTitle">我的质量工程资料库</h2><p>岗位能力矩阵按六项能力整理常用工具，可对照各岗位的学习重点。</p><ul><li>岗位成长提供六项能力练习和工具选用说明，进度随账号保存。</li><li>支持最新发布与下载量排序。</li><li>资料详情包含版本、附件信息与预览。</li><li>独立管理端负责上传、发布和用户管理。</li></ul></div>',
+      '<div class="info-content"><div class="detail-category">WHAT’S NEW</div><h2 id="detailTitle">我的质量工程资料库</h2><p>新增 22 份 Excel 模板，每份均附填写示例、空白表单和使用说明。</p><ul><li>在“模板下载”中按岗位、能力或工具查找表单，在线预览可切换工作表。下载后可使用公式和图表。</li><li>岗位成长提供六项能力练习和工具选用说明，进度随账号保存。</li><li>支持最新发布与下载量排序。</li><li>资料详情包含版本、附件信息与预览。</li><li>独立管理端负责上传、发布和用户管理。</li></ul></div>',
     );
   };
   function onScroll() {

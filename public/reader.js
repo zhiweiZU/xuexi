@@ -38,7 +38,11 @@
     const t = el("table", null, section);
     rows.forEach((row, index) => {
       const tr = el("tr", null, t);
-      row.slice(0, 30).forEach((cell) => el(index ? "td" : "th", cell, tr));
+      row.slice(0, 30).forEach((cell) => {
+        const merged = cell && typeof cell === "object";
+        const node = el(index ? "td" : "th", merged ? cell.text : cell, tr);
+        if (merged) node.colSpan = cell.span;
+      });
     });
   }
   function csv(text) {
@@ -93,7 +97,7 @@
     flush();
   }
   function excel(buffer) {
-    worker = new Worker("/sheet-reader.js?v=1");
+    worker = new Worker("/sheet-reader.js?v=2");
     const choose = el("select", null, main);
     choose.setAttribute("aria-label", "选择工作表");
     choose.hidden = true;

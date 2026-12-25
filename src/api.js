@@ -1,3 +1,4 @@
+import { installWorkbooks } from "./install-workbooks.js";
 import { schema, discoverySchema } from "./schema.js";
 import { discovery, profileFor } from "./discovery.js";
 import { seeds, seedFiles } from "./seed.js";
@@ -104,6 +105,7 @@ export async function initialize(db) {
           .first();
         if (!version)
           await db.batch(discoverySchema.map((sql) => db.prepare(sql)));
+        await installWorkbooks(db);
       })
       .catch((e) => {
         ready = null;
@@ -535,7 +537,7 @@ export async function api(request, env, ctx) {
   )
     fail(403, "请求来源验证失败，请刷新后重试。");
   if (path === "/api/health")
-    return json({ ok: true, version: "personal-library-2.4" });
+    return json({ ok: true, version: "personal-library-2.5" });
   if (path === "/api/auth/session" && method === "GET") {
     const u = await currentUser(request, db);
     return json({ user: u ? safeUser(u) : null });
