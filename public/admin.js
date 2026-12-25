@@ -395,7 +395,7 @@
       $("#editorDialog").close();
       toast(
         values.status === "published"
-          ? "资料已发布，访客可登录查看"
+          ? "资料已发布，目录和摘要现已公开"
           : "资料已保存",
       );
       await load();

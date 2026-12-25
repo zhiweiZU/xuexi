@@ -77,10 +77,14 @@
       account.user = data.user;
       update();
       if (account.user) await window.loadLibrary?.();
-      else window.lockLibrary?.();
+      else await window.lockLibrary?.();
     } catch (e) {
       const p = $("#libraryGate p");
-      if (p) p.textContent = e.message;
+      if (p) {
+        p.textContent = e.message;
+        $("#loadingCatalog").hidden = true;
+        $("#libraryGate").hidden = false;
+      }
       update();
     }
   }
@@ -114,8 +118,8 @@
         (register ? "创建你的资料库账号" : "欢迎回来") +
         "</h2><p>" +
         (register
-          ? "免费注册，开始浏览、收藏和下载资料。"
-          : "登录，继续发现值得收藏的质量工程资料。") +
+          ? "免费注册后可阅读全文、收藏和下载资料。"
+          : "登录后可阅读全文、预览附件、下载并收藏资料。") +
         '</p></div><div class="auth-tabs"><button type="button" data-mode="login" class="' +
         (!register ? "active" : "") +
         '">账号登录</button><button type="button" data-mode="register" class="' +
@@ -279,7 +283,7 @@
     if (event.key !== "ql-account-change") return;
     dialog.close();
     account.user = null;
-    window.lockLibrary?.();
+    window.lockLibrary?.(false);
     update();
     refresh();
   });

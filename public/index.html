@@ -20,13 +20,15 @@
     <title>质量工程资料库 · Q-Workbench</title>
     <script src="theme.js?v=2.6"></script>
     <script src="growth-center.js?v=2.6" defer></script>
-    <script src="catalog-site.js?v=2.6.1" defer></script>
+    <script src="catalog-finder.js?v=2.8" defer></script>
+    <script src="catalog-site.js?v=2.8" defer></script>
     <link rel="stylesheet" href="library-v2.css?v=library-2.2" />
-    <link rel="stylesheet" href="discovery.css?v=2.6.1" />
+    <link rel="stylesheet" href="discovery.css?v=2.8" />
     <link rel="stylesheet" href="resource-cards.css?v=covers-1" />
     <link rel="stylesheet" href="theme.css?v=2.6" />
     <link rel="stylesheet" href="growth-center.css?v=2.6" />
-    <script src="account.js?v=2.6" defer></script>
+    <link rel="stylesheet" href="catalog-reader.css?v=2.8" />
+    <script src="account.js?v=2.8" defer></script>
   </head>
   <body>
     <a href="#library" class="skip-link">跳转到资料库</a>
@@ -39,12 +41,10 @@
         <nav class="desktop-nav" aria-label="主导航">
           <a href="#home" class="nav-link active" data-nav="home">首页</a>
           <a href="#library" class="nav-link" data-nav="library">资料库</a>
-          <a href="#center" class="nav-link" data-nav="center">成长中心</a>
-          <a href="#methods" class="nav-link" data-nav="methods">方法卡</a>
           <a href="#templates" class="nav-link" data-nav="templates"
             >模板下载</a
           >
-          <a href="#about" class="nav-link" data-nav="about">关于本站</a>
+          <a href="#center" class="nav-link" data-nav="center">成长中心</a>
         </nav>
         <div class="nav-actions">
           <button
@@ -127,10 +127,8 @@
         </div>
       </div>
       <nav id="mobileNav" class="mobile-nav" aria-label="手机导航" hidden>
-        <a href="#home">首页</a><a href="#library">资料库</a
-        ><a href="#center">成长中心</a><a href="#methods">方法卡</a
-        ><a href="#templates">模板下载</a><a href="#about">关于本站</a
-        ><button type="button" data-account>我的账号</button>
+        <a href="#home">首页</a><a href="#library">资料库</a>
+        <a href="#templates">模板下载</a><a href="#center">成长中心</a>
       </nav>
     </header>
     <main id="home">
@@ -163,12 +161,11 @@
             </button>
           </form>
           <div class="hot-search">
-            <span>热门搜索</span
-            ><button type="button" data-query="8D">8D 问题解决</button
-            ><button type="button" data-query="IATF">IATF 16949</button
-            ><button type="button" data-query="SPC">SPC</button
-            ><button type="button" data-query="PFMEA">PFMEA</button
-            ><button type="button" data-query="5Why">5Why</button>
+            <span>常用搜索</span>
+            <button type="button" data-query="客户投诉">客户投诉</button>
+            <button type="button" data-query="来料抽检">来料抽检</button>
+            <button type="button" data-query="现场审核">现场审核</button>
+            <button type="button" data-query="控制计划">控制计划</button>
           </div>
           <div class="hero-foot">
             <span><span data-icon="check-circle"></span> 会员阅读</span><i></i
@@ -185,38 +182,13 @@
           id="libraryGate"
           class="library-gate"
           aria-labelledby="gateTitle"
+          hidden
         >
-          <span data-icon="library"></span>
-          <span class="eyebrow">YOUR PERSONAL QUALITY LIBRARY</span>
-          <h2 id="gateTitle">好资料，留给认真做质量的你。</h2>
-          <p>
-            登录后浏览工作笔记、实用方法与原创模板，在线预览、收藏或下载。首次访问可免费注册。
-          </p>
-          <button type="button" class="primary-btn" data-account>
-            登录 / 注册，进入资料库 <span data-icon="arrow-right"></span>
+          <h2 id="gateTitle">暂时无法打开资料库</h2>
+          <p role="alert"></p>
+          <button type="button" class="primary-btn" id="retryCatalog">
+            重新加载
           </button>
-        </section>
-        <section class="category-shortcuts" aria-label="快捷分类">
-          <a href="#category=体系条款" class="category-shortcut"
-            ><span class="category-icon teal" data-icon="book"></span
-            ><span><b>体系与条款</b><small>读懂标准，连接现场</small></span
-            ><span data-icon="arrow-up-right" class="shortcut-arrow"></span
-          ></a>
-          <a href="#category=质量工具" class="category-shortcut"
-            ><span class="category-icon blue" data-icon="chart"></span
-            ><span><b>质量工具</b><small>用数据，找到改善方向</small></span
-            ><span data-icon="arrow-up-right" class="shortcut-arrow"></span
-          ></a>
-          <a href="#methods" class="category-shortcut"
-            ><span class="category-icon orange" data-icon="layers"></span
-            ><span><b>问题解决方法</b><small>从发现问题到有效闭环</small></span
-            ><span data-icon="arrow-up-right" class="shortcut-arrow"></span
-          ></a>
-          <a href="#templates" class="category-shortcut"
-            ><span class="category-icon violet" data-icon="download"></span
-            ><span><b>实用模板</b><small>拿来即用，专注执行</small></span
-            ><span data-icon="arrow-up-right" class="shortcut-arrow"></span
-          ></a>
         </section>
         <section
           hidden
@@ -319,9 +291,23 @@
                   role="status"
                   aria-live="polite"
                 ></p>
+                <button
+                  type="button"
+                  id="conditionToggle"
+                  aria-expanded="false"
+                  aria-controls="activeFilters"
+                >
+                  <span></span><span data-icon="chevron-right"></span>
+                </button>
+                <div
+                  id="activeFilters"
+                  role="group"
+                  aria-label="已选条件，点击移除"
+                ></div>
                 <div class="results-controls">
                   <label class="sort-label"
                     ><span class="sr-only">排列顺序</span
+                    ><span data-icon="sort" aria-hidden="true"></span
                     ><select id="sortSelect">
                       <option value="recommended">推荐排序</option>
                       <option value="latest">最新发布</option>
@@ -376,7 +362,8 @@
             <aside class="library-sidebar" aria-label="推荐和快捷入口">
               <section class="side-panel popular-panel">
                 <h3>
-                  <span data-icon="trending"></span> 推荐阅读
+                  <span data-icon="trending"></span>
+                  <span id="picksTitle">推荐阅读</span>
                   <span class="tiny-label">PICKS</span>
                 </h3>
                 <div id="popularList"></div>
@@ -417,18 +404,6 @@
             </aside>
           </div>
         </section>
-        <div class="announcement">
-          <span class="announcement-label"
-            ><span data-icon="megaphone"></span> 站点公告</span
-          >
-          <p>
-            新增 22 份 Excel
-            模板，涵盖检验、数据分析、过程控制、问题解决和质量管理。
-          </p>
-          <button type="button" id="updateNotice">
-            查看更新 <span data-icon="chevron-right"></span>
-          </button>
-        </div>
         <section class="bottom-banner" id="about">
           <div>
             <span class="eyebrow">BUILT FOR BETTER QUALITY</span>
@@ -450,9 +425,10 @@
           ><span>Q-Workbench<small>让质量工作，更有章法。</small></span></a
         >
         <div class="footer-links">
-          <a href="#library">全部资料</a><a href="#templates">模板下载</a
-          ><button type="button" id="helpButton">使用帮助</button
-          ><button data-account type="button">我的账号</button>
+          <a href="#about">关于本站</a>
+          <button type="button" id="updateNotice">更新记录</button>
+          <button type="button" id="helpButton">使用帮助</button>
+          <button type="button" id="privacyButton">隐私说明</button>
         </div>
       </div>
       <div class="wrap footer-bottom">
@@ -500,20 +476,26 @@
       </form>
     </dialog>
     <dialog id="detailDialog" aria-labelledby="detailTitle">
-      <button
-        type="button"
-        id="dialogClose"
-        class="dialog-close icon-btn"
-        aria-label="关闭详情"
-      >
-        <span data-icon="x"></span>
-      </button>
+      <div class="reader-bar">
+        <button id="readerBack" type="button" hidden>
+          <span data-icon="chevron-left"></span>上一份
+        </button>
+        <strong id="readerLabel">资料详情</strong>
+        <button
+          type="button"
+          id="dialogClose"
+          class="dialog-close icon-btn"
+          aria-label="关闭详情"
+        >
+          <span data-icon="x"></span>
+        </button>
+      </div>
       <div id="dialogContent"></div>
     </dialog>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <noscript
       ><p class="noscript">
-        请启用 JavaScript，并登录后浏览或下载资料。
+        请启用 JavaScript 浏览目录和摘要，登录后可下载资料。
       </p></noscript
     >
   </body>

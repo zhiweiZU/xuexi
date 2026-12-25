@@ -200,6 +200,71 @@ const sheetType =
 const canPreview = (mime) =>
   mime === sheetType ||
   /^(application\/pdf|image\/(png|jpeg|webp)|text\/)/.test(mime);
+// Public catalogue rows have an independent allowlist. Member-only fields
+// (including editor keywords and filenames) never pass through this mapper.
+const publicDiscovery = {
+  roles: discovery.roles.map(({ id, label, title, code, priority }) => ({
+    id,
+    label,
+    title,
+    code,
+    priority,
+  })),
+  tasks: discovery.tasks,
+  skills: discovery.skills.map(({ id, label, goal }) => ({ id, label, goal })),
+  tools: discovery.tools.map(({ id, label, skill, use, aliases }) => ({
+    id,
+    label,
+    skill,
+    use,
+    aliases,
+  })),
+};
+export async function publicCatalog(db) {
+  const { results } = await db
+    .prepare(
+      `SELECT r.id,r.title,r.kind,r.summary,r.tags,r.code,r.english,r.icon,r.featured,
+            r.version,r.updated_at,d.profile,f.name AS file_name
+     FROM resources r LEFT JOIN resource_discovery d ON d.resource_id=r.id
+     LEFT JOIN files f ON f.id=r.file_id
+     WHERE r.status='published' ORDER BY r.featured DESC,r.updated_at DESC,r.id`,
+    )
+    .all();
+  const items = results.map((r) => {
+    const { roles, tasks, primarySkill, skills, tools } = profileFor(
+      r.id,
+      r.profile && parsed(r.profile),
+    );
+    const extension = r.file_name?.split(".").pop().toUpperCase();
+    const format =
+      /^(PDF|PNG|JPE?G|WEBP|TXT|MD|CSV|DOCX?|XLSX?|PPTX?|ZIP)$/.test(extension)
+        ? extension
+        : null;
+    return {
+      id: r.id,
+      title: r.title,
+      kind: r.kind,
+      text: r.summary,
+      tags: parsed(r.tags),
+      featured: !!r.featured,
+      icon: r.icon,
+      code: r.english === "PERSONAL COLLECTION" ? format || "NOTE" : r.code,
+      english: r.english,
+      version: r.version,
+      updatedAt: r.updated_at,
+      format,
+      profile: {
+        roles,
+        tasks,
+        primarySkill,
+        skills,
+        tools,
+        aliases: profileFor(r.id).aliases,
+      },
+    };
+  });
+  return { items, discovery: publicDiscovery };
+}
 function resource(r) {
   return {
     id: r.id,
@@ -553,7 +618,9 @@ export async function api(request, env, ctx) {
   )
     fail(403, "请求来源验证失败，请刷新后重试。");
   if (path === "/api/health")
-    return json({ ok: true, version: "personal-library-2.6" });
+    return json({ ok: true, version: "personal-library-2.8" });
+  if (path === "/api/catalog" && method === "GET")
+    return json(await publicCatalog(db));
   if (path === "/api/auth/session" && method === "GET") {
     const u = await currentUser(request, db);
     return json({ user: u ? safeUser(u) : null });
@@ -674,7 +741,7 @@ export async function api(request, env, ctx) {
     return json({ ok: true }, 200, { "Set-Cookie": clearCookie });
   }
   const user = await currentUser(request, db);
-  if (!user) fail(401, "请先登录后浏览或下载资料。");
+  if (!user) fail(401, "请登录后查看完整资料或使用个人功能。");
   if (path === "/api/auth/account" && method === "DELETE") {
     if (user.role === "admin") fail(400, "站点管理员不能自行注销。");
     await limit(db, "close-account:" + user.id, 5, 3600000);

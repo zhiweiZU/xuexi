@@ -17,6 +17,7 @@
         })[c],
     );
   const paths = {
+    sort: '<path d="M7 20V4m-4 4 4-4 4 4m6-4v16m-4-4 4 4 4-4"/>',
     search: '<circle cx="10.8" cy="10.8" r="7.3"/><path d="m16 16 4.5 4.5"/>',
     bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>',
     moon: '<path d="M20.7 13.2A8.6 8.6 0 0 1 10.8 3.3a8.7 8.7 0 1 0 9.9 9.9Z"/>',
@@ -115,9 +116,12 @@
   const dialog = $("#detailDialog");
   const study = $("#studyDialog");
   let toastTimer, searchTimer;
+  const signedIn = () => Boolean(window.LibraryAccount?.user);
   // Only explicit navigation may move the page. A dialog owns its own scroll.
   history.scrollRestoration = "manual";
   function toast(message) {
+    const container = dialog.open ? dialog : study.open ? study : document.body;
+    container.append($("#toast"));
     $("#toast").textContent = message;
     $("#toast").classList.add("show");
     clearTimeout(toastTimer);
@@ -162,12 +166,13 @@
       '</p><div class="feature-bottom"><span>' +
       icon("book") +
       " " +
-      (x.file
+      (x.format
         ? esc(x.format) + " 附件"
-        : x.steps.length
+        : x.steps?.length
           ? x.steps.length + " 步速览"
           : "文字资料") +
-      "</span><span>开始阅读 " +
+      "</span><span>" +
+      (signedIn() ? "开始阅读 " : "查看摘要 ") +
       icon("arrow-right") +
       "</span></div></div></a>"
     );
@@ -275,13 +280,13 @@
       '</div><div class="resource-meta"><span>' +
       icon(x.kind === "模板" ? "download" : "book") +
       " " +
-      (x.file
+      (x.format
         ? esc(x.format) + " · v" + esc(x.version)
-        : x.steps.length
+        : x.steps?.length
           ? x.steps.length + " 步速览"
           : "文字资料") +
       '</span><span class="read-link">' +
-      (x.kind === "模板" ? "查看模板" : "阅读指南") +
+      (!signedIn() ? "查看摘要" : x.kind === "模板" ? "查看模板" : "阅读指南") +
       " " +
       icon("arrow-up-right") +
       "</span></div></div></article>"
@@ -320,6 +325,7 @@
       x.fileName,
       ...x.tags,
       ...x.profile.aliases,
+      ...catalogFinder.aliases(x.profile),
       ...names,
     ]
       .filter(Boolean)
@@ -344,6 +350,9 @@
     if (state.q) {
       const score = (x) =>
         (normal(x.title).includes(normal(searchPhrase())) ? 0 : 2) +
+        (x.profile.tools.includes("aql") && /^(来料|进料)/.test(searchPhrase())
+          ? -2
+          : 0) +
         (x.kind === "模板" ? 0 : 1);
       return score(a) - score(b);
     }
@@ -638,18 +647,7 @@
   }
 
   function searchPhrase() {
-    const phrase = state.q
-      .trim()
-      .replace(/[？?。！!]+$/, "")
-      .replace(
-        /^(我想找|我需要|怎么回复|如何回复|怎么处理|如何处理|怎么写|如何写)(?=.)/,
-        "",
-      )
-      .replace(
-        /(怎么回复|如何回复|怎么处理|怎么办|怎么填|怎么写|怎么分析|怎么用|如何使用|是什么)$/,
-        "",
-      );
-    return phrase || state.q;
+    return catalogFinder.phrase(state.q);
   }
   function searchedTool() {
     if (!state.q || state.savedOnly || state.skill || state.tool) return;
@@ -667,7 +665,10 @@
     ignoreTool = false,
     ignoreTopic = false,
   } = {}) {
-    const words = searchPhrase().split(/\s+/).map(normal).filter(Boolean);
+    const words = catalogFinder
+      .words(searchPhrase())
+      .map(normal)
+      .filter(Boolean);
     return items.filter(
       (x) =>
         (ignoreTopic ||
@@ -700,6 +701,84 @@
       list.sort((a, b) => b.downloads - a.downloads);
     return list;
   }
+  const conditionToggle = $("#conditionToggle");
+  function toggleConditions(open) {
+    conditionToggle.setAttribute("aria-expanded", String(open));
+  }
+  conditionToggle.onclick = () =>
+    toggleConditions(conditionToggle.getAttribute("aria-expanded") !== "true");
+  document.addEventListener("click", (event) => {
+    const path = event.composedPath();
+    if (!path.includes(conditionToggle) && !path.includes($("#activeFilters")))
+      toggleConditions(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (
+      event.key === "Escape" &&
+      conditionToggle.getAttribute("aria-expanded") === "true"
+    ) {
+      toggleConditions(false);
+      conditionToggle.focus({ preventScroll: true });
+    }
+  });
+  function showConditions(count) {
+    const conditions = [
+      ["q", state.q],
+      ["role", choice("roles", state.role)?.label],
+      ["task", choice("tasks", state.task)?.label],
+      ["kind", state.kind !== "全部" && state.kind],
+      ["skill", choice("skills", state.skill)?.label],
+      ["tool", choice("tools", state.tool)?.label],
+      ["topic", state.topic !== "全部" && state.topic],
+      ["savedOnly", state.savedOnly && "我的收藏"],
+    ].filter(([, label]) => label);
+    $("#resultCount").innerHTML =
+      (conditions.length ? "" : "全部资料 · ") +
+      "共 <strong>" +
+      count +
+      "</strong> 份";
+    const filters = $("#activeFilters");
+    filters.hidden = !conditions.length;
+    conditionToggle.classList.toggle("multiple", conditions.length > 1);
+    conditionToggle.querySelector("span").textContent =
+      "已选 " + conditions.length + " 项";
+    if (conditions.length <= 1) toggleConditions(false);
+    filters.innerHTML = conditions
+      .map(
+        ([key, label]) =>
+          '<button type="button" data-clear="' +
+          key +
+          '" aria-label="移除' +
+          esc(label) +
+          '" title="移除' +
+          esc(label) +
+          '"><span>' +
+          esc(label) +
+          "</span>" +
+          icon("x") +
+          "</button>",
+      )
+      .join("");
+  }
+  $("#activeFilters").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-clear]");
+    if (!button) return;
+    clearTimeout(searchTimer);
+    const key = button.dataset.clear;
+    state[key] =
+      key === "savedOnly"
+        ? false
+        : ["topic", "kind"].includes(key)
+          ? "全部"
+          : "";
+    if (key === "q") $("#searchInput").value = "";
+    state.page = 1;
+    render();
+    writeState();
+    ($("#activeFilters button") || $("#resultCount")).focus({
+      preventScroll: true,
+    });
+  });
   function render(append = false) {
     const matches = matchingItems();
     showFilters(matches);
@@ -715,21 +794,14 @@
     );
     grid.classList.toggle("list-view", state.view === "list");
     $("#totalCount").textContent = items.length + " 份";
-    $("#resultCount").innerHTML =
-      (state.savedOnly
-        ? "我的收藏"
-        : esc(
-            choice("tools", state.tool)?.label ||
-              choice("skills", state.skill)?.label ||
-              choice("tasks", state.task)?.label ||
-              choice("roles", state.role)?.label ||
-              "全部资料",
-          )) +
-      " · 共 <strong>" +
-      list.length +
-      "</strong> 份" +
-      (state.q ? " · “" + esc(state.q) + "”" : "");
-    const hint = !list.length && searchedTool();
+    showConditions(list.length);
+    const hint =
+      !list.length &&
+      searchedTool() &&
+      !state.role &&
+      !state.task &&
+      state.kind === "全部" &&
+      state.topic === "全部";
     $("#emptyState").hidden = list.length > 0 || !!hint;
     if (hint)
       $("#toolUse").insertAdjacentHTML(
@@ -739,7 +811,14 @@
     $("#emptyMessage").textContent =
       state.savedOnly && saved.size === 0
         ? "点击资料旁的书签，将常用资料收藏到这里。"
-        : "试试其他关键词，或清除筛选条件。";
+        : state.q &&
+            items.some((x) =>
+              match(x, catalogFinder.words(searchPhrase()).map(normal)),
+            )
+          ? "其他分类里有匹配资料，试试移除上方的一项筛选条件。"
+          : state.q
+            ? "试试更短的关键词，例如来料抽检、客诉或 PPAP。"
+            : "试试移除上方的一项筛选条件。";
     $("#pageSummary").textContent = `已显示 ${end} / ${list.length} 份资料`;
     $("#loadMore").hidden = end >= list.length;
     $("#savedFilter").classList.toggle("active", state.savedOnly);
@@ -792,13 +871,7 @@
   }
   function writeState() {
     history.replaceState(null, "", libraryHash());
-    navActive(
-      state.kind === "模板"
-        ? "templates"
-        : state.kind === "方法卡"
-          ? "methods"
-          : "library",
-    );
+    navActive(state.kind === "模板" ? "templates" : "library");
   }
   function revealLibrary() {
     const target = discovery ? $("#library") : $("#libraryGate");
@@ -832,6 +905,7 @@
     writeState();
   }
   async function toggleSave(id) {
+    if (!signedIn()) return window.LibraryAccount.open();
     const active = saved.has(id),
       session = generation;
     try {
@@ -848,24 +922,29 @@
       toast(e.message);
     }
   }
-  function showDialog(html) {
+  function showDialog(html, reader = false) {
+    dialog.classList.toggle("reader", reader);
+    $("#readerBack").hidden = !reader || !(history.state?.depth > 1);
+    $("#readerLabel").textContent = reader
+      ? signedIn()
+        ? "资料详情"
+        : "资料摘要"
+      : "站点信息";
     $("#dialogContent").innerHTML = html;
     hydrate($("#dialogContent"));
     if (!dialog.open) dialog.showModal();
+    else $("#dialogClose").focus({ preventScroll: true });
     dialog.scrollTop = 0;
   }
   function openResource(id) {
-    if (!window.LibraryAccount?.user) {
-      window.LibraryAccount?.open();
-      return;
-    }
+    if (!discovery) return;
     const x = items.find((x) => x.id === id);
     if (!x) {
       toast("资料不存在或暂未发布");
       dismiss(dialog);
       return;
     }
-    const steps = x.steps
+    const steps = (x.steps || [])
       .map(
         ([title, text], i) =>
           "<li><span>" +
@@ -894,6 +973,24 @@
         " · 版本 " +
         esc(x.version || "1.0") +
         "</small></div></div>"
+      : "";
+    const relatedItems = catalogFinder.companions(x, items);
+    const companions = relatedItems.length
+      ? '<section class="companions">' +
+        showResources("配套资料", relatedItems) +
+        "</section>"
+      : "";
+    const guest = !signedIn();
+    const summary = guest
+      ? '<div class="summary-note">' +
+        icon("book") +
+        "<div><b>" +
+        (x.format ? esc(x.format) + " 附件 · v" + esc(x.version) : "阅读全文") +
+        "</b><p>" +
+        (x.format
+          ? "登录后可查看完整说明和下载附件。"
+          : "登录后可继续阅读完整内容。") +
+        "</p></div></div>"
       : "";
     showDialog(
       '<div class="detail-header"><div class="detail-category">' +
@@ -927,35 +1024,51 @@
           : "") +
         (x.tip ? '<div class="detail-tip">' + esc(x.tip) + "</div>" : "") +
         attachment +
+        summary +
         (x.preview
           ? '<details class="file-preview"><summary>在线预览附件</summary><a class="preview-tab" target="_blank" rel="noopener" href="' +
             x.preview +
             '">新窗口打开 ↗</a><iframe title="资料附件预览"></iframe></details>'
           : "") +
+        companions +
+        '<p class="detail-footnote">资料用于学习与工作参考，正式执行请以标准原文及组织受控文件为准。</p></div>' +
         '<div class="detail-actions">' +
-        (x.file
-          ? '<a class="primary-btn" href="' +
-            x.file +
-            '" download>' +
-            icon("download") +
-            " 下载资料 · " +
-            esc(x.format || "附件") +
-            "</a>"
-          : "") +
-        '<button type="button" class="secondary-btn" data-save="' +
-        x.id +
-        '" aria-pressed="' +
-        saved.has(x.id) +
-        '">' +
-        icon("bookmark") +
-        (saved.has(x.id) ? " 已收藏" : " 收藏") +
-        '</button><button type="button" class="secondary-btn" data-copy="' +
+        (guest
+          ? '<button type="button" class="primary-btn" data-account>' +
+            icon(x.format ? "download" : "book") +
+            (x.format ? " 登录查看与下载" : " 登录阅读全文") +
+            "</button>"
+          : x.file
+            ? '<a class="primary-btn" href="' +
+              x.file +
+              '" download>' +
+              icon("download") +
+              " 下载资料 · " +
+              esc(x.format || "附件") +
+              "</a>"
+            : "") +
+        (guest
+          ? ""
+          : '<button type="button" class="secondary-btn" data-save="' +
+            x.id +
+            '" aria-pressed="' +
+            saved.has(x.id) +
+            '">' +
+            icon("bookmark") +
+            (saved.has(x.id) ? " 已收藏" : " 收藏") +
+            "</button>") +
+        '<button type="button" class="secondary-btn" aria-label="复制分享链接" title="复制分享链接" data-copy="' +
         x.id +
         '">' +
         icon("copy") +
-        ' 分享链接</button><button type="button" class="secondary-btn" id="printDetail">' +
-        icon("printer") +
-        ' 打印</button></div><p class="detail-footnote">本站为个人整理分享的质量工程资料库，正式执行请以标准原文及组织受控文件为准。收藏随账号保存。</p></div>',
+        " 分享链接</button>" +
+        (guest
+          ? ""
+          : '<button type="button" class="secondary-btn" id="printDetail">' +
+            icon("printer") +
+            " 打印</button>") +
+        "</div>",
+      true,
     );
     const preview = $(".file-preview");
     if (preview)
@@ -969,6 +1082,13 @@
   }
   // Intercept local links before a browser fragment jump. Replace tab changes
   // in a study window, so a single Back always returns to its opener.
+  function needsAccount(hash) {
+    return (
+      /^#(growth|matrix|center)(?:[?]|$)/.test(hash) ||
+      (hash.startsWith("#library?") &&
+        new URLSearchParams(hash.slice(9)).get("saved") === "1")
+    );
+  }
   function navigate(hash) {
     clearTimeout(searchTimer);
     const layer = hash.startsWith("#resource=")
@@ -976,7 +1096,7 @@
       : /^#(matrix|growth|center)(?:[?]|$)/.test(hash)
         ? "study"
         : null;
-    if (!window.LibraryAccount?.user && !["#home", "#about"].includes(hash)) {
+    if (!signedIn() && needsAccount(hash)) {
       const previous = location.hash;
       history.replaceState(null, "", hash);
       window.LibraryAccount?.open();
@@ -995,7 +1115,25 @@
       return;
     }
     const parent = location.hash || "#home";
-    if (study.open && layer !== "detail") {
+    if (layer === "detail" && dialog.open && parent.startsWith("#resource=")) {
+      if (hash === parent) return;
+      // A shared URL may be the first entry in the tab. Keep Close inside the site.
+      if (history.state?.layer !== "detail") {
+        const base = libraryHash();
+        history.replaceState({ y: scrollY }, "", base);
+        history.pushState({ layer, parent: base }, "", parent);
+      }
+      const entry = history.state;
+      history.replaceState(
+        { ...entry, readerY: dialog.scrollTop, next: hash },
+        "",
+      );
+      history.pushState(
+        { layer, parent: entry.parent, depth: (entry.depth || 1) + 1 },
+        "",
+        hash,
+      );
+    } else if (study.open && layer !== "detail") {
       history.replaceState(layer ? history.state : null, "", hash);
     } else if (hash !== parent) {
       history.replaceState({ ...history.state, y: scrollY }, "");
@@ -1010,7 +1148,7 @@
   function dismiss(panel) {
     const layer = panel === study ? "study" : "detail";
     if (history.state?.layer === layer) {
-      history.back();
+      history.go(-(history.state.depth || 1));
       return;
     }
     // A shared, directly opened URL has no in-site history entry to go back to.
@@ -1042,6 +1180,7 @@
     if (!dialog.open) $("#dialogContent").replaceChildren();
   });
   $("#dialogClose").onclick = () => dismiss(dialog);
+  $("#readerBack").onclick = () => history.back();
   $("#closeStudy").onclick = () => dismiss(study);
 
   const center = window.createGrowthCenter({
@@ -1104,9 +1243,21 @@
     } catch {
       h = "#home";
     }
+    if (!signedIn() && needsAccount(raw)) {
+      history.replaceState(null, "", "#home");
+      navigate(raw);
+      return;
+    }
     if (h.startsWith("#resource=")) {
       dialog.dataset.parent = history.state?.parent || "";
       openResource(h.slice(10));
+      if (restoring && Number.isFinite(history.state?.readerY)) {
+        dialog.scrollTop = history.state.readerY;
+        const next = [...dialog.querySelectorAll(".companions a")].find(
+          (a) => a.hash === history.state.next,
+        );
+        next?.focus({ preventScroll: true });
+      }
       return;
     }
     const inStudy = /^#(growth|matrix|center)(?:[?]|$)/.test(h);
@@ -1118,7 +1269,7 @@
         return;
     }
     if (inStudy) {
-      if (discovery) displayStudy(raw);
+      if (discovery && signedIn()) displayStudy(raw);
       else if (!window.LibraryAccount?.user && !initial)
         window.LibraryAccount?.open();
       return;
@@ -1146,11 +1297,11 @@
       state.topic = topics.includes(p.get("topic")) ? p.get("topic") : "全部";
       state.savedOnly = p.get("saved") === "1";
       state.page = Math.max(1, parseInt(p.get("page"), 10) || 1);
-      state.sort = ["name", "type", "latest", "downloads"].includes(
-        p.get("sort"),
-      )
-        ? p.get("sort")
-        : "recommended";
+      state.sort =
+        (signedIn() || p.get("sort") !== "downloads") &&
+        ["name", "type", "latest", "downloads"].includes(p.get("sort"))
+          ? p.get("sort")
+          : "recommended";
       $("#searchInput").value = state.q;
     } else return;
     if (discovery) {
@@ -1162,7 +1313,7 @@
   }
   function showHelp() {
     showDialog(
-      '<div class="info-content"><div class="detail-category">PERSONAL LIBRARY / GUIDE</div><h2 id="detailTitle">欢迎来到我的资料库</h2><h3>登录后浏览</h3><p>注册账号后可浏览已发布的资料、阅读说明、预览支持的附件并下载。用户名用于登录，昵称用于展示。忘记密码时可联系站长协助重置。</p><h3>找到你需要的内容</h3><p>首页可选工作场景，或搜索“客诉”“漏检”“量具不准”。选择岗位就能筛选资料，点击岗位指南可查看核心能力、常用工具和六个岗位的学习重点。资料库可按岗位、能力、工具、分类和主题组合筛选，支持多种排序和两种视图。按 / 可聚焦搜索框。</p><h3>成长中心</h3><p>在“我的成长”中评估六项能力，保存后可查看历史、导出和清空记录。用右上角的调色盘切换配色、明暗及卡片风格。</p><p>在“质检员 → 质量工程师”中选择一项练习，对照交付成果自查。进度随账号保存，点击已掌握可以撤销。</p><h3>收藏与下载</h3><p>点击书签即可收藏，收藏随账号保存。XLSX 可切换工作表预览，PDF、图片、文本和 CSV 也可在线查看。其他 Office 文件和 ZIP 请下载后打开。</p><h3>个人设置</h3><p>点击右上角昵称可修改显示名称和密码、查看收藏或退出登录。</p></div>',
+      '<div class="info-content"><div class="detail-category">PERSONAL LIBRARY / GUIDE</div><h2 id="detailTitle">欢迎来到我的资料库</h2><h3>访客与会员</h3><p>无需登录即可搜索、筛选和查看已发布资料的摘要与配套资料。登录后可阅读全文、预览支持的附件并下载。用户名用于登录，昵称用于展示。忘记密码时可联系站长协助重置。</p><h3>找到你需要的内容</h3><p>首页可选工作场景，或搜索“客诉”“漏检”“量具不准”。选择岗位就能筛选资料，点击岗位指南可查看核心能力、常用工具和六个岗位的学习重点。资料库可按岗位、能力、工具、分类和主题组合筛选，支持多种排序和两种视图。点击已选条件上的 × 可单独移除条件。按 / 可聚焦搜索框。</p><h3>成长中心</h3><p>在“我的成长”中评估六项能力，保存后可查看历史、导出和清空记录。用右上角的调色盘切换配色、明暗及卡片风格。</p><p>在“质检员 → 质量工程师”中选择一项练习，对照交付成果自查。进度随账号保存，点击已掌握可以撤销。</p><h3>收藏与下载</h3><p>点击书签即可收藏，收藏随账号保存。XLSX 可切换工作表预览，PDF、图片、文本和 CSV 也可在线查看。其他 Office 文件和 ZIP 请下载后打开。</p><h3>个人设置</h3><p>点击右上角昵称可修改显示名称和密码、查看收藏或退出登录。</p></div>',
     );
   }
   document.addEventListener("click", async (e) => {
@@ -1256,8 +1407,7 @@
     clearTimeout(searchTimer);
     state.q = $("#searchInput").value.trim();
     state[key] = value;
-    if (key === "role" || key === "task") state.skill = state.tool = "";
-    if (key === "skill") state.tool = "";
+    // Keep independent choices until explicitly removed with their chip.
     state.page = 1;
     render();
     writeState();
@@ -1277,9 +1427,6 @@
     if (!discovery) return;
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
-      state.skill = state.tool = "";
-      state.role = "";
-      state.task = "";
       state.q = $("#searchInput").value.trim();
       state.page = 1;
       render();
@@ -1296,9 +1443,6 @@
       return;
     }
     state.q = $("#searchInput").value.trim();
-    state.skill = state.tool = "";
-    state.role = "";
-    state.task = "";
     state.page = 1;
     render();
     writeState();
@@ -1313,6 +1457,7 @@
   $("#resetFilters").onclick = reset;
   $("#emptyReset").onclick = reset;
   $("#savedFilter").onclick = () => {
+    if (!signedIn()) return navigate("#library?saved=1");
     state.savedOnly = !state.savedOnly;
     state.page = 1;
     render();
@@ -1365,9 +1510,15 @@
   $("#helpButton").onclick = showHelp;
   $("#updateNotice").onclick = () => {
     showDialog(
-      '<div class="info-content"><div class="detail-category">WHAT’S NEW</div><h2 id="detailTitle">我的质量工程资料库</h2><p>新增 22 份 Excel 模板，每份均附填写示例、空白表单和使用说明。</p><ul><li>在“模板下载”中按岗位、能力或工具查找表单，在线预览可切换工作表。下载后可使用公式和图表。</li><li>成长中心支持六项能力自评、成长记录与配套练习。</li><li>支持最新发布与下载量排序。</li><li>资料详情包含版本、附件信息与预览。</li><li>独立管理端负责上传、发布和用户管理。</li></ul></div>',
+      '<div class="info-content"><h2 id="detailTitle">更新记录</h2><h3>2.8 · 搜索与配套资料</h3><p>可以直接搜索“来料不合格”“PPAP清单”等常用说法。打开资料后，可在同一面板查看相关方法和模板。</p><h3>2.7 · 访客浏览</h3><p>公开已发布资料的目录和摘要，筛选条件可逐个移除。关闭阅读面板可回到刚刚浏览的位置。</p><h3>2.6 · 成长中心与主题</h3><p>增加六项能力自评、历史记录和主题切换。</p><h3>2.5 · Excel 模板</h3><p>新增 22 份工作簿，包含填写示例、空白表单和使用说明。</p></div>',
     );
   };
+  $("#privacyButton").onclick = () => {
+    showDialog(
+      '<div class="info-content"><h2 id="detailTitle">隐私说明</h2><h3>浏览与搜索</h3><p>已发布资料的目录、摘要和标签公开展示。关键词在浏览器中匹配。分享带有筛选条件的地址时，网址会包含这些关键词和条件。</p><h3>个人设置</h3><p>主题和列表视图仅保存在当前浏览器。账号、收藏、案例掌握标记和已保存的自评记录保存在服务器，登录后可跨设备查看。</p><h3>管理记录</h3><p>可在成长中心导出自评、删除单条记录或清空全部自查数据。取消收藏可移除书签。会员注销账号会同时删除收藏和自查数据。</p></div>',
+    );
+  };
+  $("#retryCatalog").onclick = () => window.LibraryAccount.refresh();
   function onScroll() {
     $("#topbar").classList.toggle("scrolled", scrollY > 40);
     $("#backTop").hidden = scrollY < 650;
@@ -1385,24 +1536,31 @@
     const featured = items.filter((x) => x.featured).slice(0, 4);
     $("#featuredGrid").innerHTML = featured.map(feature).join("");
     $("#featured").hidden = featured.length === 0;
-    $("#popularList").innerHTML = [...items]
-      .sort((a, b) => b.downloads - a.downloads)
+    const member = signedIn();
+    const picks = items.filter(
+      (x) => !featured.includes(x) && (member ? x.file : x.kind === "模板"),
+    );
+    if (member) picks.sort((a, b) => b.downloads - a.downloads);
+    $("#picksTitle").textContent = member ? "热门下载" : "实用模板";
+    $(".popular-panel").hidden = picks.length === 0;
+    $("#popularList").innerHTML = picks
       .slice(0, 5)
       .map(
         (x, i) =>
           '<a class="popular-link" href="#resource=' +
-          x.id +
+          esc(x.id) +
           '"><i>' +
           String(i + 1).padStart(2, "0") +
           "</i><span><b>" +
           esc(x.title) +
           "</b><small>" +
-          esc(x.kind) +
-          " · " +
-          (x.downloads || 0) +
-          " 次下载</small></span></a>",
+          (member
+            ? esc(x.kind) + " · " + (x.downloads || 0) + " 次下载"
+            : esc(x.format || x.kind)) +
+          "</small></span></a>",
       )
       .join("");
+    $("#sortSelect option[value=downloads]").hidden = !member;
     $("#loadingCatalog").hidden = true;
     $("#libraryGate").hidden = true;
     $("#library").hidden = false;
@@ -1415,14 +1573,17 @@
     const current = ++generation;
     center.reset();
     try {
+      const member = signedIn();
       const [data, favorites] = await Promise.all([
-        window.LibraryAccount.request("/api/resources"),
-        window.LibraryAccount.request("/api/favorites"),
+        window.LibraryAccount.request(
+          member ? "/api/resources" : "/api/catalog",
+        ),
+        member ? window.LibraryAccount.request("/api/favorites") : { ids: [] },
       ]);
-      if (generation !== current || !window.LibraryAccount.user) return;
+      if (generation !== current || signedIn() !== member) return;
       discovery = data.discovery;
       completed.clear();
-      data.completed.forEach((key) => {
+      (data.completed || []).forEach((key) => {
         if (choice("skills", key)) completed.add(key);
       });
       items = data.items;
@@ -1437,7 +1598,12 @@
       $("#libraryGate p").textContent = e.message;
     }
   };
-  window.lockLibrary = () => {
+  window.lockLibrary = (reload = true) => {
+    const previousPage = location.hash;
+    const wasPrivate = discovery && needsAccount(previousPage);
+    toggleConditions(false);
+    if (wasPrivate) history.replaceState(null, "", "#home");
+    if (discovery) resetState();
     generation++;
     center.reset();
     clearTimeout(searchTimer);
@@ -1463,24 +1629,19 @@
     saved.clear();
     $("#featured").hidden = true;
     $("#library").hidden = true;
-    $("#libraryGate").hidden = false;
+    $("#libraryGate").hidden = true;
+    $("#loadingCatalog").hidden = false;
     $("#featuredGrid").replaceChildren();
     $("#libraryGrid").replaceChildren();
     $("#popularList").replaceChildren();
     $("#dialogContent").replaceChildren();
     $("#growthLink").textContent = "案例练习";
     $(".save-dot").hidden = true;
+    $("#savedCount").textContent = "0";
+    $("#activeFilters").replaceChildren();
+    $("#resultCount").replaceChildren();
+    if (reload) return window.loadLibrary();
   };
-  document.addEventListener("accountchange", (e) => {
-    if (!e.detail) $("#loadingCatalog").hidden = true;
-    if (
-      !e.detail &&
-      /^#(resource=|library|growth|matrix|center|methods|templates|category=)/.test(
-        location.hash,
-      )
-    )
-      revealLibrary();
-  });
   hydrate();
   onScroll();
 })();

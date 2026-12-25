@@ -1,0 +1,393 @@
+/* Filters share the toolbar so switching roles never moves the list. */
+#library .results-toolbar {
+  min-height: 44px;
+  gap: 10px;
+}
+#resultCount {
+  flex: none;
+  white-space: nowrap;
+}
+#activeFilters:not([hidden]) {
+  min-width: 0;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  padding-block: 2px;
+}
+#activeFilters button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 10px;
+  min-height: 32px;
+  background: var(--tint);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--accent);
+  font-size: 14px;
+}
+#activeFilters button:hover {
+  border-color: currentColor;
+}
+#activeFilters button:focus-visible {
+  outline-offset: -3px;
+}
+#activeFilters button span {
+  max-width: 13em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#activeFilters svg {
+  width: 14px;
+  height: 14px;
+}
+.results-controls {
+  flex: none;
+  margin-left: auto;
+}
+.sort-label [data-icon] {
+  display: none;
+}
+@media (max-width: 740px) {
+  #library .results-toolbar {
+    gap: 6px;
+  }
+  #activeFilters button {
+    min-height: 36px;
+    font-size: 13px;
+    gap: 4px;
+    padding-inline: 7px;
+  }
+  #activeFilters button span {
+    max-width: min(10em, 27vw);
+  }
+  #library .view-toggle button {
+    width: 36px;
+    height: 38px;
+  }
+  .sort-label {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 38px;
+    color: var(--accent);
+  }
+  .sort-label [data-icon] {
+    display: block;
+  }
+  .sort-label select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+  }
+  .sort-label:focus-within {
+    outline: 2px solid var(--accent);
+  }
+  .refine-row select,
+  #extraFilters summary {
+    min-height: 44px;
+  }
+  #home #searchInput {
+    font-size: 16px;
+  }
+  #libraryGrid.list-view .resource-title {
+    display: block;
+  }
+}
+#conditionToggle {
+  display: none;
+}
+@media (max-width: 740px) {
+  #library .results-toolbar {
+    position: relative;
+  }
+  #conditionToggle.multiple {
+    padding: 0 7px;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    color: var(--accent);
+    background: var(--tint);
+    gap: 4px;
+    font-size: 13px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    white-space: nowrap;
+  }
+  #conditionToggle svg {
+    width: 14px;
+    height: 14px;
+    transform: rotate(90deg);
+  }
+  #conditionToggle[aria-expanded="true"] svg {
+    transform: rotate(-90deg);
+  }
+  #conditionToggle.multiple[aria-expanded="false"] + #activeFilters {
+    display: none;
+  }
+  #conditionToggle.multiple[aria-expanded="true"] + #activeFilters {
+    position: absolute;
+    inset: calc(100% + 4px) 0 auto;
+    z-index: 4;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 8px 30px #0c292a26;
+    padding: 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+    max-height: 40dvh;
+  }
+  #conditionToggle.multiple + #activeFilters button span {
+    max-width: 60vw;
+  }
+}
+#detailDialog.reader .toast {
+  bottom: 88px;
+  left: calc(100% - min(360px, 46vw));
+  white-space: normal;
+  width: max-content;
+}
+@media (max-width: 740px) {
+  #detailDialog.reader .toast {
+    left: 50%;
+  }
+}
+/* The same modal handles informational pages and the resource reader. */
+.reader-bar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 16px 0 24px;
+  height: 56px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+#readerLabel {
+  font-size: 15px;
+  color: var(--muted);
+  font-weight: 550;
+}
+#readerBack:not([hidden]) {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  height: 44px;
+  padding: 0;
+  font-size: 15px;
+  color: var(--accent);
+}
+#detailDialog .dialog-close {
+  position: static;
+  margin: 0 0 0 auto;
+  float: none;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  color: var(--ink);
+}
+#detailDialog .dialog-close:hover {
+  background: var(--tint);
+}
+@media screen {
+  #detailDialog.reader {
+    position: fixed;
+    inset: 0 0 0 auto;
+    margin: 0;
+    width: min(720px, 92vw);
+    max-width: none;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 16px 0 0 16px;
+    box-shadow: -12px 0 48px #0c292a25;
+    scroll-padding: 68px 0 100px;
+  }
+  #detailDialog.reader::backdrop {
+    background: rgba(8, 27, 32, 0.38);
+    backdrop-filter: none;
+  }
+  .reader #dialogContent {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100% - 56px);
+  }
+  .reader .detail-header {
+    padding: 26px 32px;
+  }
+  .reader .detail-header h2 {
+    margin: 0 0 10px;
+    font-size: 26px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  .reader .detail-header > p {
+    line-height: 1.8;
+    font-size: 16px;
+  }
+  .reader .detail-category {
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    font-weight: 600;
+  }
+  .reader .detail-meta {
+    gap: 6px;
+  }
+  .reader .detail-meta .tag {
+    font-size: 13px;
+  }
+  .reader .detail-main {
+    padding: 24px 32px;
+    overflow-wrap: anywhere;
+  }
+  .reader .detail-main h3 {
+    font-size: 18px;
+  }
+  .reader .detail-steps li > span {
+    font-size: 13px;
+  }
+  .reader .detail-steps h4 {
+    font-size: 16px;
+  }
+  .reader .detail-steps p,
+  .reader .detail-tip,
+  .reader .resource-content {
+    font-size: 15px;
+    line-height: 1.85;
+  }
+  .reader .detail-footnote {
+    font-size: 13px;
+    margin: 24px 0 0;
+    color: var(--muted);
+  }
+  .reader .detail-actions {
+    margin-top: auto;
+    position: sticky;
+    bottom: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    padding: 14px 32px max(14px, env(safe-area-inset-bottom));
+    box-shadow: 0 -4px 15px #14282808;
+  }
+  .reader .detail-actions > * {
+    font-size: 15px;
+    padding: 10px 14px;
+    min-height: 44px;
+    justify-content: center;
+  }
+}
+.summary-note {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  font-size: 15px;
+}
+.summary-note > svg {
+  color: var(--accent);
+  width: 24px;
+  height: 24px;
+}
+.summary-note p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.companions {
+  margin-top: 28px;
+}
+.companions h4 {
+  font-size: 17px;
+  margin: 0 0 12px;
+}
+.companions .path-resources {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.companions a {
+  gap: 10px;
+  padding: 13px 14px;
+  font-size: 15px;
+}
+.companions a:last-child {
+  border-bottom: none;
+}
+.companions a:focus-visible {
+  outline-offset: -3px;
+}
+.companions a svg:last-child {
+  width: 15px;
+  color: var(--muted);
+}
+@media screen and (max-width: 740px) {
+  #detailDialog.reader {
+    width: 100%;
+    border-radius: 0;
+  }
+  .reader-bar {
+    padding-inline: 16px 10px;
+  }
+  .reader .detail-header,
+  .reader .detail-main {
+    padding: 20px 18px;
+  }
+  .reader .detail-header h2 {
+    font-size: 22px;
+  }
+  .reader .detail-header > p {
+    font-size: 15px;
+  }
+  .reader .detail-actions {
+    padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+  .reader .detail-actions > * {
+    font-size: 14px;
+    padding: 8px 10px;
+    gap: 5px;
+    flex: 1 0 auto;
+  }
+  .reader .detail-actions .primary-btn {
+    flex-grow: 2;
+  }
+  .reader .detail-actions #printDetail {
+    display: none;
+  }
+  .reader .detail-actions [data-copy] {
+    font-size: 0;
+    gap: 0;
+    flex: 0 0 44px;
+  }
+  .reader .detail-actions [data-copy] svg {
+    width: 18px;
+    height: 18px;
+  }
+  .companions a {
+    padding: 12px 10px;
+    font-size: 14px;
+    gap: 7px;
+  }
+  .companions small {
+    font-size: 12px;
+  }
+  .reader .file-preview iframe {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+@media print {
+  .reader-bar,
+  .companions {
+    display: none;
+  }
+}

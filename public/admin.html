@@ -9,8 +9,8 @@
     <link rel="stylesheet" href="catalog-site.css?v=library-2.2" />
     <link rel="stylesheet" href="library-v2.css?v=library-2.2" />
     <link rel="stylesheet" href="admin.css?v=paths-2" />
-    <script src="account.js?v=library-2.2" defer></script>
-    <script src="admin.js?v=paths-2" defer></script>
+    <script src="account.js?v=2.8" defer></script>
+    <script src="admin.js?v=2.8" defer></script>
   </head>
   <body data-page="admin">
     <header class="admin-header">
@@ -33,7 +33,7 @@
           ><button type="button" data-tab="logs">操作记录</button>
         </nav>
         <div class="admin-sidebar-note">
-          只有管理员可上传和发布资料。访客可在登录后阅读、收藏与下载。
+          发布后，标题、摘要、标签和分类对所有访客可见。正文与附件仅限登录后查看。
         </div>
       </aside>
       <main class="admin-main">
@@ -112,7 +112,7 @@
         ><label
           >资料版本<input name="version" value="1.0" maxlength="30" /></label
         ><label class="wide"
-          >简短介绍<textarea
+          >简短介绍（发布后公开）<textarea
             name="summary"
             rows="2"
             maxlength="500"
@@ -157,7 +157,7 @@
         ><label
           >发布状态<select name="status">
             <option value="draft">草稿 · 仅后台可见</option>
-            <option value="published">发布 · 登录访客可见</option>
+            <option value="published">发布 · 目录和摘要公开</option>
             <option value="archived">下架 · 仅后台可见</option>
           </select></label
         ><label class="checkbox-label"
