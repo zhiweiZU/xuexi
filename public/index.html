@@ -24,9 +24,9 @@
           localStorage.getItem("q-theme") === "dark" ? "dark" : "light";
       } catch (e) {}
     </script>
-    <script src="catalog-site.js?v=library-2.5" defer></script>
+    <script src="catalog-site.js?v=stable-1" defer></script>
     <link rel="stylesheet" href="library-v2.css?v=library-2.2" />
-    <link rel="stylesheet" href="discovery.css?v=paths-2" />
+    <link rel="stylesheet" href="discovery.css?v=stable-1" />
     <script src="account.js?v=library-2.2" defer></script>
   </head>
   <body>
@@ -109,7 +109,7 @@
               id="searchInput"
               type="search"
               aria-label="搜索质量工程资料"
-              placeholder="搜索问题、方法或模板，如客诉、8D、SPC…"
+              placeholder="搜索客诉、8D、SPC…"
               autocomplete="off"
               maxlength="100"
             />
@@ -136,6 +136,22 @@
         </div>
       </section>
       <div class="wrap main-wrap">
+        <p id="loadingCatalog" role="status">正在打开资料库…</p>
+        <section
+          id="libraryGate"
+          class="library-gate"
+          aria-labelledby="gateTitle"
+        >
+          <span data-icon="library"></span>
+          <span class="eyebrow">YOUR PERSONAL QUALITY LIBRARY</span>
+          <h2 id="gateTitle">好资料，留给认真做质量的你。</h2>
+          <p>
+            登录后浏览工作笔记、实用方法与原创模板，在线预览、收藏或下载。首次访问可免费注册。
+          </p>
+          <button type="button" class="primary-btn" data-account>
+            登录 / 注册，进入资料库 <span data-icon="arrow-right"></span>
+          </button>
+        </section>
         <section class="category-shortcuts" aria-label="快捷分类">
           <a href="#category=体系条款" class="category-shortcut"
             ><span class="category-icon teal" data-icon="book"></span
@@ -158,54 +174,6 @@
             ><span data-icon="arrow-up-right" class="shortcut-arrow"></span
           ></a>
         </section>
-        <div class="announcement">
-          <span class="announcement-label"
-            ><span data-icon="megaphone"></span> 站点公告</span
-          >
-          <p>新增 22 份 Excel 模板，涵盖检验、数据分析、过程控制、问题解决和质量管理。</p>
-          <button type="button" id="updateNotice">
-            查看更新 <span data-icon="chevron-right"></span>
-          </button>
-        </div>
-        <section
-          id="libraryGate"
-          class="library-gate"
-          aria-labelledby="gateTitle"
-        >
-          <span data-icon="library"></span>
-          <span class="eyebrow">YOUR PERSONAL QUALITY LIBRARY</span>
-          <h2 id="gateTitle">好资料，留给认真做质量的你。</h2>
-          <p>
-            登录后浏览工作笔记、实用方法与原创模板，在线预览、收藏或下载。首次访问可免费注册。
-          </p>
-          <button type="button" class="primary-btn" data-account>
-            登录 / 注册，进入资料库 <span data-icon="arrow-right"></span>
-          </button>
-        </section>
-        <section id="discovery" aria-label="岗位和场景导航" hidden>
-          <div id="quickFind"></div>
-          <a href="#growth" id="growthLink"></a>
-        </section>
-        <section id="matrix" aria-labelledby="matrixTitle" hidden></section>
-        <section id="growth" aria-labelledby="growthTitle" hidden></section>
-        <section
-          hidden
-          class="featured-section"
-          id="featured"
-          aria-labelledby="featuredTitle"
-        >
-          <div class="section-heading">
-            <div class="heading-title">
-              <span class="section-symbol" data-icon="sparkles"></span>
-              <h2 id="featuredTitle">从这里开始</h2>
-              <span class="section-subtitle">值得收藏的工程师必修课</span>
-            </div>
-            <a class="text-link" href="#library"
-              >探索全部资料 <span data-icon="arrow-right"></span
-            ></a>
-          </div>
-          <div id="featuredGrid" class="featured-grid"></div>
-        </section>
         <section
           hidden
           class="library-section"
@@ -215,60 +183,70 @@
           <div class="section-heading library-heading">
             <div class="heading-title">
               <span class="section-symbol" data-icon="library"></span>
-              <h2 id="libraryTitle">探索资料库</h2>
+              <h2 id="libraryTitle">资料库</h2>
               <span id="totalCount" class="count-badge"></span>
             </div>
-            <button
-              type="button"
-              class="saved-filter"
-              id="savedFilter"
-              aria-pressed="false"
-            >
-              <span data-icon="bookmark"></span> 我的收藏
-              <span id="savedCount">0</span>
-            </button>
+            <div class="library-actions">
+              <a href="#matrix" class="matrix-link" aria-haspopup="dialog"
+                ><span data-icon="grid"></span> 岗位指南</a
+              >
+              <button
+                type="button"
+                class="saved-filter"
+                id="savedFilter"
+                aria-pressed="false"
+              >
+                <span data-icon="bookmark"></span> 我的收藏
+                <span id="savedCount">0</span>
+              </button>
+              <button type="button" id="resetFilters" class="reset-filters">
+                <span data-icon="reset"></span> 重置
+              </button>
+            </div>
           </div>
-          <div class="filter-panel">
-            <div class="filter-row">
+          <div class="filter-panel" role="group" aria-label="筛选资料">
+            <div class="filter-row role-line">
               <span class="filter-label">适用岗位</span>
               <div
                 id="roleFilters"
                 class="filter-options"
+                role="group"
                 aria-label="适用岗位"
               ></div>
             </div>
-            <div id="roleGuide" hidden></div>
-            <div class="filter-row" id="taskRow" hidden>
-              <span class="filter-label">工作场景</span>
-              <div
-                id="taskFilters"
-                class="filter-options"
-                aria-label="工作场景"
-              ></div>
-            </div>
-            <div class="filter-row">
-              <span class="filter-label">内容分类</span>
-              <div
-                id="filters"
-                class="filter-options"
-                aria-label="内容分类"
-              ></div>
-            </div>
-            <div class="filter-row refine-row">
-              <span class="filter-label">能力工具</span>
-              <select aria-label="按能力筛选" id="skillSelect"></select>
-              <select aria-label="按工具筛选" id="toolSelect"></select>
-              <a href="#matrix" class="matrix-link"
-                >岗位能力矩阵 <span data-icon="arrow-up-right"></span
-              ></a>
-            </div>
-            <div id="toolUse" hidden></div>
-            <div class="filter-row topic-row">
-              <span class="filter-label">热门主题</span>
-              <div id="topicFilters" class="filter-options topic-options"></div>
-              <button type="button" id="resetFilters" class="reset-filters">
-                <span data-icon="reset"></span> 重置
-              </button>
+            <div class="refine-row">
+              <select id="roleSelect" aria-label="按岗位筛选"></select>
+              <select id="taskSelect" aria-label="按工作场景筛选"></select>
+              <select id="kindSelect" aria-label="按资料类型筛选"></select>
+              <details id="extraFilters">
+                <summary>
+                  更多筛选<span id="extraCount"></span
+                  ><span data-icon="chevron-right"></span>
+                </summary>
+                <div class="extra-menu">
+                  <label
+                    >能力<select
+                      id="skillSelect"
+                      aria-label="按能力筛选"
+                    ></select
+                  ></label>
+                  <label
+                    >工具<select
+                      id="toolSelect"
+                      aria-label="按工具筛选"
+                    ></select
+                  ></label>
+                  <label
+                    >主题<select
+                      id="topicSelect"
+                      aria-label="按主题筛选"
+                    ></select
+                  ></label>
+                  <button type="button" id="finishFilter" class="primary-btn">
+                    完成
+                  </button>
+                </div>
+              </details>
             </div>
           </div>
           <div class="library-layout">
@@ -312,6 +290,7 @@
                 </div>
               </div>
               <div id="libraryGrid" class="resource-grid"></div>
+              <div id="toolUse" hidden></div>
               <div id="emptyState" class="empty-state" hidden>
                 <span data-icon="search"></span>
                 <h3>暂时没有找到资料</h3>
@@ -322,7 +301,15 @@
               </div>
               <div class="library-bottom">
                 <span id="pageSummary"></span>
-                <nav id="pagination" aria-label="资料分页"></nav>
+                <button
+                  type="button"
+                  id="loadMore"
+                  class="secondary-btn"
+                  aria-controls="libraryGrid"
+                  hidden
+                >
+                  加载更多
+                </button>
               </div>
             </div>
             <aside class="library-sidebar" aria-label="推荐和快捷入口">
@@ -369,6 +356,35 @@
             </aside>
           </div>
         </section>
+        <div class="announcement">
+          <span class="announcement-label"
+            ><span data-icon="megaphone"></span> 站点公告</span
+          >
+          <p>
+            新增 22 份 Excel
+            模板，涵盖检验、数据分析、过程控制、问题解决和质量管理。
+          </p>
+          <button type="button" id="updateNotice">
+            查看更新 <span data-icon="chevron-right"></span>
+          </button>
+        </div>
+        <section
+          hidden
+          class="featured-section"
+          id="featured"
+          aria-labelledby="featuredTitle"
+        >
+          <div class="section-heading">
+            <div class="heading-title">
+              <span class="section-symbol" data-icon="sparkles"></span>
+              <h2 id="featuredTitle">精选阅读</h2>
+            </div>
+            <a class="text-link" href="#library"
+              >探索全部资料 <span data-icon="arrow-right"></span
+            ></a>
+          </div>
+          <div id="featuredGrid" class="featured-grid"></div>
+        </section>
         <section class="bottom-banner" id="about">
           <div>
             <span class="eyebrow">BUILT FOR BETTER QUALITY</span>
@@ -409,6 +425,26 @@
     >
       <span data-icon="arrow-up"></span>
     </button>
+    <dialog id="studyDialog" aria-label="岗位成长与能力指南">
+      <div class="study-head">
+        <nav aria-label="选择学习内容">
+          <a href="#matrix" id="matrixLink">岗位能力矩阵</a>
+          <a href="#growth" id="growthLink">能力自查</a>
+        </nav>
+        <button
+          type="button"
+          class="icon-btn"
+          id="closeStudy"
+          aria-label="关闭岗位指南"
+        >
+          <span data-icon="x"></span>
+        </button>
+      </div>
+      <div class="study-body">
+        <section id="matrix" aria-labelledby="matrixTitle" hidden></section>
+        <section id="growth" aria-labelledby="growthTitle" hidden></section>
+      </div>
+    </dialog>
     <dialog id="detailDialog" aria-labelledby="detailTitle">
       <button
         type="button"

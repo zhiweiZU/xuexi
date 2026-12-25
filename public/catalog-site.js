@@ -91,7 +91,7 @@
     savedOnly: false,
     page: 1,
     sort: "recommended",
-    view: load("qw-catalog-view", "grid") === "list" ? "list" : "grid",
+    view: load("qw-catalog-view", "list") === "grid" ? "grid" : "list",
   };
   const kinds = [
     "全部",
@@ -113,11 +113,10 @@
   ];
   const pageSize = 8;
   const dialog = $("#detailDialog");
-  let toastTimer,
-    searchTimer,
-    lastRoute = "#library",
-    closeRoute = "#library";
-  let returnFocus = null;
+  const study = $("#studyDialog");
+  let toastTimer, searchTimer;
+  // Only explicit navigation may move the page. A dialog owns its own scroll.
+  history.scrollRestoration = "manual";
   function toast(message) {
     $("#toast").textContent = message;
     $("#toast").classList.add("show");
@@ -339,7 +338,8 @@
           .join("")}</tr>`;
     }
     panel.innerHTML = `<div class="section-heading"><div class="heading-title"><span class="section-symbol">${icon("grid")}</span><h2 id="matrixTitle">岗位能力矩阵</h2></div>
-      <a class="text-link" href="${role ? "#library?role=" + role.id : "#home"}">${role ? "返回岗位" : "收起"} ${icon("arrow-up")}</a></div>
+      <select id="studyRole" aria-label="选择要了解的岗位"><option value="">全部岗位</option>${roles.map((r) => `<option value="${r.id}" ${role === r ? "selected" : ""}>${esc(r.label)}</option>`).join("")}</select></div>
+      ${role ? roleGuide(role) : ""}
       <div class="matrix-box"><nav class="matrix-tabs" aria-label="按能力查看工具">${nav}</nav>
       <div class="matrix-key"><div>${legend}</div><span>学习优先级供参考，请结合实际岗位职责调整。</span></div>
       <table aria-label="各岗位工具学习优先级"><thead><tr><th scope="col">工具方法</th><th scope="col">什么时候用</th>
@@ -355,40 +355,40 @@
         .join("")}</tbody>`,
         )
         .join("")}</table></div>`;
-    panel.hidden = false;
-    lastRoute = location.hash;
-    navActive("growth");
-    requestAnimationFrame(() => panel.scrollIntoView({ block: "start" }));
+    $("#studyRole").onchange = (e) => {
+      const params = new URLSearchParams({ skill: active?.id || "all" });
+      if (e.target.value) params.set("role", e.target.value);
+      navigate("#matrix?" + params);
+    };
   }
 
-  function showGuide() {
-    const role = choice("roles", state.role),
-      guide = $("#roleGuide");
+  function roleGuide(role) {
+    const pool = items.filter((x) => related(x, "roles", role.id));
+    const suggested = role.priority
+      .map((id) => choice("tools", id))
+      .filter(Boolean);
+    const groups = [3, 2]
+      .map((n) => {
+        const tools = suggested.filter((t) => t.levels[role.id] === n);
+        if (!tools.length) return "";
+        return `<div class="role-tools"><b>${levels[n][1]}</b><div>${tools
+          .map((t) => {
+            const count = countFor("tools", t.id, pool);
+            return count
+              ? `<a href="#library?role=${role.id}&tool=${t.id}">${esc(t.label)} <small>${count}</small></a>`
+              : `<button type="button" class="explain-tool" data-explain="${t.id}" aria-expanded="false" aria-controls="roleTip">${esc(t.label)}</button>`;
+          })
+          .join("")}</div></div>`;
+      })
+      .join("");
+    return `<div id="roleGuide"><div class="role-head"><h3><span>${esc(role.code)}</span>${esc(role.title)}</h3></div>
+    <p>${esc(role.focus)}</p><div class="role-tools"><b>核心能力</b><p>${esc(role.abilities)}</p></div>${groups}<div id="roleTip" hidden></div></div>`;
+  }
+
+  function showFilters(matches) {
     const pool = matchingItems({ ignoreSkill: true, ignoreTool: true }).filter(
       (x) => state.kind === "全部" || x.kind === state.kind,
     );
-    guide.hidden = !role;
-    if (role) {
-      const suggested = role.priority
-        .map((id) => choice("tools", id))
-        .filter(Boolean);
-      const groups = [3, 2]
-        .map((n) => {
-          const tools = suggested.filter((t) => t.levels[role.id] === n);
-          if (!tools.length) return "";
-          return `<div class="role-tools"><b>${levels[n][1]}</b><div>${tools
-            .map((t) => {
-              const count = countFor("tools", t.id, pool);
-              return count
-                ? `<button type="button" data-tool="${t.id}" aria-pressed="${state.tool === t.id}">${esc(t.label)} <small>${count}</small></button>`
-                : `<button type="button" class="explain-tool" data-explain="${t.id}" aria-expanded="false" aria-controls="roleTip">${esc(t.label)}</button>`;
-            })
-            .join("")}</div></div>`;
-        })
-        .join("");
-      guide.innerHTML = `<div class="role-head"><h3><span>${esc(role.code)}</span>${esc(role.title)}</h3><a href="#matrix?role=${role.id}&skill=${suggested[0].skill}">对照六个岗位 ${icon("arrow-up-right")}</a></div>
-      <p>${esc(role.focus)}</p><div class="role-tools"><b>核心能力</b><p>${esc(role.abilities)}</p></div>${groups}<div id="roleTip" hidden></div><button type="button" class="jump-results">查看筛选结果 ${icon("arrow-right")}</button>`;
-    } else guide.replaceChildren();
     function options(key, current, all, source) {
       return (
         `<option value="">${all}</option>` +
@@ -402,6 +402,45 @@
           .join("")
       );
     }
+    for (const key of ["role", "task"]) {
+      $("#" + key + "Select").value = state[key];
+    }
+    for (const button of $("#roleFilters").children) {
+      const selected = state.role === button.dataset.role;
+      button.classList.toggle("selected", selected);
+      button.setAttribute("aria-pressed", selected);
+    }
+    $(".matrix-link").href = state.role
+      ? "#matrix?role=" + state.role
+      : "#matrix";
+    const topicPool = matchingItems({ ignoreTopic: true }).filter(
+      (x) => state.kind === "全部" || x.kind === state.kind,
+    );
+    function optionsWithCounts(key, labels, all, source, test) {
+      const select = $("#" + key + "Select");
+      select.replaceChildren();
+      for (const label of labels) {
+        const n =
+          label === "全部"
+            ? source.length
+            : source.filter((x) => test(x, label)).length;
+        if (label === "全部" || n || state[key] === label)
+          select.add(
+            new Option(label === "全部" ? all : label + " (" + n + ")", label),
+          );
+      }
+      select.value = state[key];
+    }
+    optionsWithCounts(
+      "kind",
+      kinds,
+      "全部类型",
+      matches,
+      (x, k) => x.kind === k,
+    );
+    optionsWithCounts("topic", topics, "全部主题", topicPool, (x, t) =>
+      x.tags.includes(t),
+    );
     $("#skillSelect").innerHTML = options(
       "skills",
       state.skill,
@@ -414,6 +453,16 @@
       "全部工具",
       pool.filter((x) => !state.skill || related(x, "skills", state.skill)),
     );
+    for (const select of document.querySelectorAll(".refine-row select"))
+      select.classList.toggle(
+        "selected",
+        !!select.value && select.value !== "全部",
+      );
+    const extraCount = [state.skill, state.tool, state.topic !== "全部"].filter(
+      Boolean,
+    ).length;
+    $("#extraCount").textContent = extraCount ? "· " + extraCount : "";
+    $("#extraFilters").classList.toggle("active", !!extraCount);
     const tool = choice("tools", state.tool) || searchedTool();
     const skill = choice("skills", state.skill || tool?.skill);
     const use = $("#toolUse");
@@ -427,61 +476,32 @@
     return `<h4>${title}</h4><div class="path-resources">${resources.map((x) => `<a href="#resource=${esc(x.id)}">${icon(x.kind === "模板" ? "file" : "book")}<span>${esc(x.title)}</span><small>${esc(x.kind)}</small>${icon("chevron-right")}</a>`).join("")}</div>`;
   }
 
-  function showFilters() {
-    showGuide();
+  function initFilters() {
     for (const [key, group, label] of [
       ["role", "roles", "全部岗位"],
       ["task", "tasks", "全部场景"],
     ]) {
-      const row = $("#" + key + "Filters");
-      const options = choices(group).filter(
-        (o) =>
-          o.id === state[key] ||
-          items.some((x) => x.profile[group].includes(o.id)),
-      );
-      row.innerHTML = [{ id: "", label }, ...options]
-        .map(
-          (o) =>
-            `<button type="button" data-${key}="${esc(o.id)}" aria-pressed="${state[key] === o.id}" class="${state[key] === o.id ? "selected" : ""}">${esc(o.label)}</button>`,
-        )
-        .join("");
+      const select = $("#" + key + "Select");
+      const options = [
+        { id: "", label },
+        ...choices(group).filter((o) => countFor(group, o.id)),
+      ];
+      select.replaceChildren(...options.map((o) => new Option(o.label, o.id)));
+      if (key === "role")
+        $("#roleFilters").innerHTML = options
+          .map(
+            (o) =>
+              `<button type="button" data-role="${esc(o.id)}">${esc(o.label)}</button>`,
+          )
+          .join("");
     }
-    $("#taskRow").hidden = !state.task;
-  }
-  function renderShortcuts() {
-    const groups = [
-      ["roles", "role", "按岗位找", "network"],
-      ["tasks", "task", "工作场景", "clipboard"],
-    ];
-    $("#quickFind").innerHTML = groups
-      .map(([key, filter, title, symbol]) => {
-        const opts = choices(key).filter((o) =>
-          items.some((x) => x.profile[key].includes(o.id)),
-        );
-        if (!opts.length) return "";
-        return `<div class="finder-row"><h3>${icon(symbol)}${title}</h3><div>${opts.map((o) => `<a href="#library?${filter}=${o.id}">${esc(o.label)}${o.code ? ` <small>${o.code}</small>` : ""}</a>`).join("")}</div></div>`;
-      })
-      .join("");
-    $("#quickFind").insertAdjacentHTML(
-      "beforeend",
-      '<a class="matrix-shortcut" href="#matrix">' +
-        icon("grid") +
-        " 岗位能力矩阵 " +
-        icon("arrow-up-right") +
-        "</a>",
-    );
-    $("#quickFind").hidden = false;
-    $("#discovery").hidden = false;
-    updateProgress();
   }
 
-  function updateProgress() {
-    const count = completed.size,
-      total = choices("skills").length;
-    $("#growthLink").innerHTML =
-      `<span class="path-kicker">${icon("trending")} 岗位成长<span>${count} / ${total} 项</span></span><strong>质检员 → 质量工程师</strong><span class="path-go">${count === total ? "回顾六项能力" : count ? "继续能力自查" : "六项能力自查"} ${icon("arrow-right")}</span>`;
+  function updateStudyCount() {
+    $("#growthLink").textContent =
+      "能力自查 · " + completed.size + "/" + choices("skills").length;
   }
-  function showGrowth(id, scroll = true) {
+  function showGrowth(id) {
     const steps = choices("skills");
     if (!steps.length) return;
     const current =
@@ -506,7 +526,7 @@
           `<a href="#growth?skill=${x.id}" ${x === current ? 'aria-current="step"' : ""}><i class="${completed.has(x.id) ? "done" : ""}">${completed.has(x.id) ? '<span class="sr-only">已掌握</span>' + icon("check-circle") : number(n)}</i><span>${esc(x.label)}<small>${esc(x.goal)}</small></span></a>`,
       )
       .join("");
-    growth.innerHTML = `<div class="section-heading"><div class="heading-title"><span class="section-symbol">${icon("trending")}</span><h2 id="growthTitle">质检员 → 质量工程师</h2></div><button type="button" class="text-link" id="foldGrowth">收起 ${icon("arrow-up")}</button></div>
+    growth.innerHTML = `<div class="section-heading"><div class="heading-title"><span class="section-symbol">${icon("trending")}</span><h2 id="growthTitle">质检员 → 质量工程师</h2></div></div>
    <div class="path-box">
     <div class="path-steps"><div class="path-progress" role="status">已掌握 ${completed.size} / ${steps.length} 项<progress aria-label="能力自查进度" value="${completed.size}" max="${steps.length}"></progress></div>
     <nav aria-label="选择练习能力">${stepLinks}</nav></div>
@@ -520,13 +540,8 @@
      <div class="path-actions"><button class="primary-btn" type="button" data-complete="${current.id}" aria-pressed="${completed.has(current.id)}">${icon("check-circle")} ${completed.has(current.id) ? "已掌握 · 撤销" : "我能独立完成"}</button>${next ? `<a class="text-link" href="#growth?skill=${next.id}">下一项 · ${esc(next.label)} ${icon("arrow-right")}</a>` : `<a class="text-link" href="#library">回到资料库 ${icon("arrow-right")}</a>`}</div>
      <small>自查记录随账号保存，可任选一项练习。</small>
     </article></div>`;
-    growth.hidden = false;
     const hash = "#growth?skill=" + current.id;
-    if (location.hash !== hash) history.replaceState(null, "", hash);
-    lastRoute = hash;
-    navActive("growth");
-    if (scroll)
-      requestAnimationFrame(() => growth.scrollIntoView({ block: "start" }));
+    if (location.hash !== hash) history.replaceState(history.state, "", hash);
   }
   async function markSkill(btn) {
     const id = btn.dataset.complete,
@@ -540,10 +555,10 @@
       if (session !== generation) return;
       if (wasCompleted) completed.delete(id);
       else completed.add(id);
-      updateProgress();
-      if (!$("#growth").hidden) {
+      if (study.open) updateStudyCount();
+      if (study.open && !$("#growth").hidden) {
         const active = $("[data-complete]").dataset.complete;
-        showGrowth(active, false);
+        showGrowth(active);
         if (active === id) $("[data-complete]").focus({ preventScroll: true });
       }
       toast(wasCompleted ? "已撤销掌握标记" : "已保存到当前账号");
@@ -617,78 +632,21 @@
       list.sort((a, b) => b.downloads - a.downloads);
     return list;
   }
-  function render() {
-    showFilters();
+  function render(append = false) {
     const matches = matchingItems();
-    $("#filters").innerHTML = kinds
-      .filter(
-        (k) =>
-          k === "全部" || state.kind === k || matches.some((x) => x.kind === k),
-      )
-      .map(
-        (k) =>
-          '<button type="button" data-kind="' +
-          k +
-          '" class="' +
-          (state.kind === k ? "selected" : "") +
-          '" aria-pressed="' +
-          (state.kind === k) +
-          '">' +
-          (k === "全部" ? "全部资料" : k) +
-          "<small>" +
-          (k === "全部"
-            ? matches.length
-            : matches.filter((x) => x.kind === k).length) +
-          "</small></button>",
-      )
-      .join("");
-    const topicPool = matchingItems({ ignoreTopic: true }).filter(
-      (x) => state.kind === "全部" || x.kind === state.kind,
-    );
-    $("#topicFilters").innerHTML = topics
-      .filter(
-        (t) =>
-          t === "全部" ||
-          state.topic === t ||
-          topicPool.some((x) => x.tags.includes(t)),
-      )
-      .map(
-        (t) =>
-          '<button type="button" data-topic="' +
-          t +
-          '" class="' +
-          (state.topic === t ? "selected" : "") +
-          '" aria-pressed="' +
-          (state.topic === t) +
-          '">' +
-          (t === "全部" ? "全部主题" : t) +
-          "</button>",
-      )
-      .join("");
+    showFilters(matches);
     const list = filtered(matches),
       pages = Math.max(1, Math.ceil(list.length / pageSize));
     state.page = Math.min(Math.max(1, state.page), pages);
-    const start = (state.page - 1) * pageSize,
-      end = Math.min(start + pageSize, list.length);
-    $(".library-layout").classList.toggle(
-      "focused-results",
-      Boolean(
-        state.role ||
-        state.task ||
-        state.tool ||
-        state.skill ||
-        state.q ||
-        state.savedOnly,
-      ),
-    );
+    const end = Math.min(state.page * pageSize, list.length);
     const grid = $("#libraryGrid");
-    grid.innerHTML = list.slice(start, end).map(card).join("");
+    if (!append) grid.replaceChildren();
+    grid.insertAdjacentHTML(
+      "beforeend",
+      list.slice(grid.childElementCount, end).map(card).join(""),
+    );
     grid.classList.toggle("list-view", state.view === "list");
-    const role = choice("roles", state.role);
-    $("#libraryTitle").textContent = role ? "岗位资料" : "探索资料库";
-    $("#totalCount").textContent =
-      (role ? countFor("roles", role.id) : items.length) + " 份";
-    $(".matrix-link").hidden = !!role;
+    $("#totalCount").textContent = items.length + " 份";
     $("#resultCount").innerHTML =
       (state.savedOnly
         ? "我的收藏"
@@ -712,58 +670,22 @@
       );
     $("#emptyMessage").textContent =
       state.savedOnly && saved.size === 0
-        ? "点击资料卡片右上角的书签，将常用资料收藏到这里。"
+        ? "点击资料旁的书签，将常用资料收藏到这里。"
         : "试试其他关键词，或清除筛选条件。";
-    $("#pageSummary").textContent = list.length
-      ? "显示第 " +
-        (start + 1) +
-        "–" +
-        end +
-        " 份，共 " +
-        list.length +
-        " 份资料"
-      : "共 0 份资料";
-    $("#pagination").innerHTML =
-      pages > 1
-        ? '<button type="button" data-page="' +
-          (state.page - 1) +
-          '" aria-label="上一页" ' +
-          (state.page === 1 ? "disabled" : "") +
-          ">" +
-          icon("chevron-left") +
-          "</button>" +
-          Array.from(
-            { length: pages },
-            (_, i) =>
-              '<button type="button" data-page="' +
-              (i + 1) +
-              '" class="' +
-              (state.page === i + 1 ? "active" : "") +
-              '" ' +
-              (state.page === i + 1 ? 'aria-current="page"' : "") +
-              ' aria-label="第 ' +
-              (i + 1) +
-              ' 页">' +
-              (i + 1) +
-              "</button>",
-          ).join("") +
-          '<button type="button" data-page="' +
-          (state.page + 1) +
-          '" aria-label="下一页" ' +
-          (state.page === pages ? "disabled" : "") +
-          ">" +
-          icon("chevron-right") +
-          "</button>"
-        : "";
-    $("#savedCount").textContent = saved.size;
+    $("#pageSummary").textContent = `已显示 ${end} / ${list.length} 份资料`;
+    $("#loadMore").hidden = end >= list.length;
     $("#savedFilter").classList.toggle("active", state.savedOnly);
     $("#savedFilter").setAttribute("aria-pressed", state.savedOnly);
-    $(".save-dot").hidden = saved.size === 0;
     $("#gridView").classList.toggle("active", state.view === "grid");
     $("#gridView").setAttribute("aria-pressed", state.view === "grid");
     $("#listView").classList.toggle("active", state.view === "list");
     $("#listView").setAttribute("aria-pressed", state.view === "list");
     $("#sortSelect").value = state.sort;
+    updateSaved();
+  }
+  function updateSaved() {
+    $("#savedCount").textContent = saved.size;
+    $(".save-dot").hidden = saved.size === 0;
     document.querySelectorAll("[data-save]").forEach((b) => {
       const active = saved.has(b.dataset.save);
       b.classList.toggle("saved", active);
@@ -801,10 +723,7 @@
     });
   }
   function writeState() {
-    $("#matrix").hidden = true;
-    $("#growth").hidden = true;
-    lastRoute = libraryHash();
-    history.replaceState(null, "", lastRoute);
+    history.replaceState(null, "", libraryHash());
     navActive(
       state.kind === "模板"
         ? "templates"
@@ -813,19 +732,14 @@
           : "library",
     );
   }
-  function scrollLibrary() {
-    requestAnimationFrame(() =>
-      (window.LibraryAccount?.user
-        ? $("#library")
-        : $("#libraryGate")
-      ).scrollIntoView({
-        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "instant"
-          : "smooth",
-      }),
-    );
+  function revealLibrary() {
+    const target = discovery ? $("#library") : $("#libraryGate");
+    const top = target.getBoundingClientRect().top;
+    if (top < $("#topbar").offsetHeight || top > innerHeight - 155)
+      target.scrollIntoView({ behavior: "instant", block: "start" });
   }
-  function reset() {
+  function resetState() {
+    clearTimeout(searchTimer);
     Object.assign(state, {
       q: "",
       kind: "全部",
@@ -839,29 +753,33 @@
       sort: "recommended",
     });
     $("#searchInput").value = "";
+  }
+  function reset() {
+    resetState();
     render();
     writeState();
   }
   async function toggleSave(id) {
-    const active = saved.has(id);
+    const active = saved.has(id),
+      session = generation;
     try {
       await window.LibraryAccount.request(
         "/api/favorites/" + encodeURIComponent(id),
         { method: active ? "DELETE" : "PUT" },
       );
+      if (session !== generation) return;
       active ? saved.delete(id) : saved.add(id);
-      render();
+      if (state.savedOnly) render();
+      else updateSaved();
       toast(active ? "已取消收藏" : "已加入我的收藏，已同步到账号");
     } catch (e) {
       toast(e.message);
     }
   }
   function showDialog(html) {
-    returnFocus = document.activeElement;
     $("#dialogContent").innerHTML = html;
     hydrate($("#dialogContent"));
     if (!dialog.open) dialog.showModal();
-    document.documentElement.style.overflow = "hidden";
     dialog.scrollTop = 0;
   }
   function openResource(id) {
@@ -872,10 +790,9 @@
     const x = items.find((x) => x.id === id);
     if (!x) {
       toast("资料不存在或暂未发布");
-      history.replaceState(null, "", lastRoute);
+      dismiss(dialog);
       return;
     }
-    closeRoute = lastRoute;
     const steps = x.steps
       .map(
         ([title, text], i) =>
@@ -978,31 +895,114 @@
         { once: true },
       );
   }
-  function closeDialog() {
-    if (dialog.open) dialog.close();
+  // Intercept local links before a browser fragment jump. Replace tab changes
+  // in a study window, so a single Back always returns to its opener.
+  function navigate(hash) {
+    clearTimeout(searchTimer);
+    const layer = hash.startsWith("#resource=")
+      ? "detail"
+      : /^#(matrix|growth)(?:[?]|$)/.test(hash)
+        ? "study"
+        : null;
+    if (!window.LibraryAccount?.user && !["#home", "#about"].includes(hash)) {
+      const previous = location.hash;
+      history.replaceState(null, "", hash);
+      window.LibraryAccount?.open();
+      $("#accountDialog")?.addEventListener(
+        "close",
+        () => {
+          if (!window.LibraryAccount?.user)
+            history.replaceState(
+              null,
+              "",
+              previous || location.pathname + location.search,
+            );
+        },
+        { once: true },
+      );
+      return;
+    }
+    const parent = location.hash || "#home";
+    if (study.open && layer !== "detail") {
+      history.replaceState(layer ? history.state : null, "", hash);
+    } else if (hash !== parent) {
+      history.replaceState({ ...history.state, y: scrollY }, "");
+      history.pushState(
+        layer && discovery ? { layer, parent } : null,
+        "",
+        hash,
+      );
+    }
+    route();
+  }
+  function dismiss(panel) {
+    const layer = panel === study ? "study" : "detail";
+    if (history.state?.layer === layer) {
+      history.back();
+      return;
+    }
+    // A shared, directly opened URL has no in-site history entry to go back to.
+    if (
+      panel === study ||
+      (location.hash.startsWith("#resource=") && layer === "detail")
+    )
+      history.replaceState(null, "", libraryHash());
+    panel.close();
+  }
+  for (const panel of [dialog, study]) {
+    panel.addEventListener("cancel", (e) => {
+      e.preventDefault();
+      dismiss(panel);
+    });
+    panel.addEventListener("click", (e) => {
+      if (e.target !== panel) return;
+      const r = panel.getBoundingClientRect();
+      if (
+        e.clientX < r.left ||
+        e.clientX > r.right ||
+        e.clientY < r.top ||
+        e.clientY > r.bottom
+      )
+        dismiss(panel);
+    });
   }
   dialog.addEventListener("close", () => {
-    $("#dialogContent").replaceChildren();
-    document.documentElement.style.overflow = "";
-    if (location.hash.startsWith("#resource="))
-      history.replaceState(null, "", closeRoute);
-    if (returnFocus && returnFocus.isConnected)
-      returnFocus.focus({ preventScroll: true });
+    if (!dialog.open) $("#dialogContent").replaceChildren();
   });
-  dialog.addEventListener("click", (e) => {
-    if (e.target !== dialog) return;
-    const r = dialog.getBoundingClientRect();
-    if (
-      e.clientX < r.left ||
-      e.clientX > r.right ||
-      e.clientY < r.top ||
-      e.clientY > r.bottom
-    )
-      closeDialog();
-  });
-  function route(initial = false) {
+  $("#dialogClose").onclick = () => dismiss(dialog);
+  $("#closeStudy").onclick = () => dismiss(study);
+
+  function displayStudy(raw, matrix) {
+    const params = new URLSearchParams(raw.split("?")[1]);
+    const section = matrix ? $("#matrix") : $("#growth");
+    const switching = !study.open || section.hidden;
+    const formerTab = study.querySelector(":focus");
+    const sameTabRow = formerTab?.closest(".matrix-tabs, .path-steps nav");
+    const rolePicker = formerTab?.id === "studyRole";
+    $("#matrix").hidden = !matrix;
+    $("#growth").hidden = matrix;
+    $("#matrixLink").href = $(".matrix-link").getAttribute("href");
+    updateStudyCount();
+    for (const a of study.querySelectorAll(".study-head a"))
+      if (matrix === (a.id === "matrixLink"))
+        a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    if (matrix) showMatrix(params);
+    else showGrowth(params.get("skill"));
+    if (!study.open) {
+      study.dataset.parent = history.state?.parent || "";
+      study.showModal();
+    }
+    if (switching || (!sameTabRow && !rolePicker))
+      $(".study-body").scrollTop = 0;
+    if (sameTabRow)
+      section.querySelector("[aria-current]")?.focus({ preventScroll: true });
+    if (rolePicker && matrix) $("#studyRole").focus({ preventScroll: true });
+  }
+  function route(initial = false, restoring = false) {
     clearTimeout(searchTimer);
     const raw = location.hash || "#home";
+    const y = restoring ? history.state?.y : undefined;
     let h;
     try {
       h = decodeURIComponent(raw);
@@ -1010,51 +1010,43 @@
       h = "#home";
     }
     if (h.startsWith("#resource=")) {
+      dialog.dataset.parent = history.state?.parent || "";
       openResource(h.slice(10));
       return;
     }
-    if (dialog.open) dialog.close();
-    $("#matrix").hidden = true;
-    $("#growth").hidden = true;
-    if (/^#(growth|matrix)(?:[?]|$)/.test(h)) {
-      if (!discovery) {
-        scrollLibrary();
-        if (!window.LibraryAccount?.user && !initial)
-          window.LibraryAccount?.open();
+    const inStudy = /^#(growth|matrix)(?:[?]|$)/.test(h);
+    // Preserve the actual DOM, focus, and both scroll positions on dismissal.
+    for (const panel of [dialog, study]) {
+      if (!panel.open || (panel === study && inStudy)) continue;
+      panel.close();
+      if (restoring && panel.dataset.parent === raw && (!inStudy || study.open))
         return;
-      }
-      const params = new URLSearchParams(raw.split("?")[1]);
-      if (h.startsWith("#matrix")) showMatrix(params);
-      else showGrowth(params.get("skill"));
+    }
+    if (inStudy) {
+      if (discovery) displayStudy(raw, h.startsWith("#matrix"));
+      else if (!window.LibraryAccount?.user && !initial)
+        window.LibraryAccount?.open();
       return;
     }
     if (h === "#home" || h === "#about") {
       navActive(h.slice(1));
-      lastRoute = raw;
-      if (!initial) $(h).scrollIntoView({ behavior: "smooth" });
+      if (Number.isFinite(y)) window.scrollTo({ top: y, behavior: "instant" });
+      else if (!initial || h === "#about")
+        $(h).scrollIntoView({ behavior: "instant" });
       return;
     }
     if (h === "#methods" || h === "#templates" || h.startsWith("#category=")) {
-      reset();
+      resetState();
       state.kind =
         h === "#methods" ? "方法卡" : h === "#templates" ? "模板" : h.slice(10);
       if (!kinds.includes(state.kind)) state.kind = "全部";
-      render();
-      writeState();
-      if (!initial || raw !== "#home") scrollLibrary();
-      return;
-    }
-    if (h.startsWith("#library")) {
+    } else if (h.startsWith("#library")) {
       const p = new URLSearchParams(raw.split("?")[1] || "");
       state.q = (p.get("q") || "").slice(0, 100);
       state.role = choice("roles", p.get("role"))?.id || "";
       state.task = choice("tasks", p.get("task"))?.id || "";
       state.skill = choice("skills", p.get("skill"))?.id || "";
       state.tool = choice("tools", p.get("tool"))?.id || "";
-      if (!discovery) {
-        scrollLibrary();
-        return;
-      }
       state.kind = kinds.includes(p.get("kind")) ? p.get("kind") : "全部";
       state.topic = topics.includes(p.get("topic")) ? p.get("topic") : "全部";
       state.savedOnly = p.get("saved") === "1";
@@ -1065,34 +1057,22 @@
         ? p.get("sort")
         : "recommended";
       $("#searchInput").value = state.q;
+    } else return;
+    if (discovery) {
       render();
       writeState();
-      scrollLibrary();
     }
+    if (Number.isFinite(y)) window.scrollTo({ top: y, behavior: "instant" });
+    else revealLibrary();
   }
   function showHelp() {
-    closeRoute = lastRoute;
     showDialog(
-      '<div class="info-content"><div class="detail-category">PERSONAL LIBRARY / GUIDE</div><h2 id="detailTitle">欢迎来到我的资料库</h2><h3>登录后浏览</h3><p>注册账号后可浏览已发布的资料、阅读说明、预览支持的附件并下载。用户名用于登录，昵称用于展示。忘记密码时可联系站长协助重置。</p><h3>找到你需要的内容</h3><p>首页可选工作场景，或搜索“客诉”“漏检”“量具不准”。点击岗位查看核心能力和常用工具，工具旁的数字表示配套资料数量。能力矩阵可对照六个岗位的学习重点。资料库可按岗位、能力、工具、分类和主题组合筛选，支持多种排序和两种视图。按 / 可聚焦搜索框。</p><h3>岗位成长</h3><p>在“质检员 → 质量工程师”中选择一项练习，对照交付成果自查。进度随账号保存，点击已掌握可以撤销。</p><h3>收藏与下载</h3><p>点击书签即可收藏，收藏随账号保存。XLSX 可切换工作表预览，PDF、图片、文本和 CSV 也可在线查看。其他 Office 文件和 ZIP 请下载后打开。</p><h3>个人设置</h3><p>点击右上角昵称可修改显示名称和密码、查看收藏或退出登录。</p></div>',
+      '<div class="info-content"><div class="detail-category">PERSONAL LIBRARY / GUIDE</div><h2 id="detailTitle">欢迎来到我的资料库</h2><h3>登录后浏览</h3><p>注册账号后可浏览已发布的资料、阅读说明、预览支持的附件并下载。用户名用于登录，昵称用于展示。忘记密码时可联系站长协助重置。</p><h3>找到你需要的内容</h3><p>首页可选工作场景，或搜索“客诉”“漏检”“量具不准”。选择岗位就能筛选资料，点击岗位指南可查看核心能力、常用工具和六个岗位的学习重点。资料库可按岗位、能力、工具、分类和主题组合筛选，支持多种排序和两种视图。按 / 可聚焦搜索框。</p><h3>岗位成长</h3><p>在“质检员 → 质量工程师”中选择一项练习，对照交付成果自查。进度随账号保存，点击已掌握可以撤销。</p><h3>收藏与下载</h3><p>点击书签即可收藏，收藏随账号保存。XLSX 可切换工作表预览，PDF、图片、文本和 CSV 也可在线查看。其他 Office 文件和 ZIP 请下载后打开。</p><h3>个人设置</h3><p>点击右上角昵称可修改显示名称和密码、查看收藏或退出登录。</p></div>',
     );
   }
   document.addEventListener("click", async (e) => {
     const mark = e.target.closest("[data-complete]");
     if (mark) return markSkill(mark);
-    if (e.target.closest("#foldGrowth")) {
-      $("#growth").hidden = true;
-      lastRoute = "#home";
-      history.replaceState(null, "", lastRoute);
-      navActive("home");
-      $("#discovery").scrollIntoView();
-      $("#growthLink").focus({ preventScroll: true });
-      return;
-    }
-    if (e.target.closest(".jump-results")) {
-      $(".results-toolbar").scrollIntoView({ block: "start" });
-      $("#resultCount").focus({ preventScroll: true });
-      return;
-    }
     const explain = e.target.closest("[data-explain]");
     if (explain) {
       const tip = $("#roleTip"),
@@ -1107,32 +1087,11 @@
       tip.innerHTML = open
         ? `<b>${esc(t.label)}</b>　${esc(t.use)} <a href="#growth?skill=${t.skill}">练习这项能力 ${icon("arrow-right")}</a>`
         : "";
-      if (open) tip.scrollIntoView({ block: "nearest" });
       return;
     }
-    const tool = e.target.closest("[data-tool]");
-    if (tool) {
-      const value = state.tool === tool.dataset.tool ? "" : tool.dataset.tool;
-      state.tool = value;
-      state.skill = "";
-      state.page = 1;
-      render();
-      writeState();
-      $("[data-tool='" + tool.dataset.tool + "']")?.focus({
-        preventScroll: true,
-      });
-      return;
-    }
-    const option = e.target.closest("[data-role],[data-task]");
-    if (option) {
-      state.skill = state.tool = "";
-      if (option.hasAttribute("data-role")) {
-        state.role = option.dataset.role;
-        state.task = "";
-      } else state.task = option.dataset.task;
-      state.page = 1;
-      render();
-      writeState();
+    const role = e.target.closest("[data-role]");
+    if (role) {
+      selectFilter("role", role.dataset.role);
       return;
     }
     const save = e.target.closest("[data-save]");
@@ -1140,38 +1099,9 @@
       toggleSave(save.dataset.save);
       return;
     }
-    const kind = e.target.closest("[data-kind]");
-    if (kind) {
-      state.kind = kind.dataset.kind;
-      state.page = 1;
-      render();
-      writeState();
-      return;
-    }
-    const topic = e.target.closest("[data-topic]");
-    if (topic) {
-      state.topic = topic.dataset.topic;
-      state.page = 1;
-      render();
-      writeState();
-      return;
-    }
     const query = e.target.closest("[data-query]");
     if (query) {
-      reset();
-      state.q = query.dataset.query;
-      $("#searchInput").value = state.q;
-      render();
-      writeState();
-      scrollLibrary();
-      return;
-    }
-    const page = e.target.closest("[data-page]");
-    if (page && !page.disabled) {
-      state.page = Number(page.dataset.page);
-      render();
-      writeState();
-      scrollLibrary();
+      navigate("#library?q=" + encodeURIComponent(query.dataset.query));
       return;
     }
     const copy = e.target.closest("[data-copy]");
@@ -1196,28 +1126,60 @@
       return;
     }
     const link = e.target.closest('a[href^="#"]');
-    if (link) {
-      $("#mobileNav").hidden = true;
-      $("#menuToggle").setAttribute("aria-expanded", "false");
-      $("#topbar").classList.remove("menu-open");
-      if (link.getAttribute("href") === location.hash) route();
+    if (
+      link &&
+      !e.defaultPrevented &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.shiftKey &&
+      !e.altKey &&
+      e.button === 0
+    ) {
+      e.preventDefault();
+      if (!$("#mobileNav").hidden) {
+        $("#menuToggle").click();
+        $("#menuToggle").focus({ preventScroll: true });
+      }
+      navigate(link.getAttribute("href"));
     }
     if (e.target.closest("#printDetail")) window.print();
   });
-  $("#skillSelect").onchange = (e) => {
-    state.skill = e.target.value;
-    state.tool = "";
+  const extraFilters = $("#extraFilters");
+  function finishFilter() {
+    extraFilters.open = false;
+    extraFilters.querySelector("summary").focus({ preventScroll: true });
+  }
+  $("#finishFilter").onclick = finishFilter;
+  document.addEventListener("click", (e) => {
+    if (extraFilters.open && !extraFilters.contains(e.target))
+      extraFilters.open = false;
+  });
+  extraFilters.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && extraFilters.open) finishFilter();
+  });
+  function selectFilter(key, value) {
+    clearTimeout(searchTimer);
+    state.q = $("#searchInput").value.trim();
+    state[key] = value;
+    if (key === "role" || key === "task") state.skill = state.tool = "";
+    if (key === "skill") state.tool = "";
     state.page = 1;
     render();
     writeState();
-  };
-  $("#toolSelect").onchange = (e) => {
-    state.tool = e.target.value;
-    state.page = 1;
-    render();
+  }
+  for (const key of ["role", "task", "kind", "skill", "tool", "topic"])
+    $("#" + key + "Select").onchange = (e) => selectFilter(key, e.target.value);
+  $("#loadMore").onclick = () => {
+    const shown = $("#libraryGrid").childElementCount;
+    state.page++;
+    render(true);
     writeState();
+    $("#libraryGrid")
+      .children[shown]?.querySelector(".resource-title")
+      ?.focus({ preventScroll: true });
   };
   $("#searchInput").addEventListener("input", () => {
+    if (!discovery) return;
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
       state.skill = state.tool = "";
@@ -1232,6 +1194,12 @@
   $("#searchForm").addEventListener("submit", (e) => {
     e.preventDefault();
     clearTimeout(searchTimer);
+    if (!discovery) {
+      navigate(
+        "#library?q=" + encodeURIComponent($("#searchInput").value.trim()),
+      );
+      return;
+    }
     state.q = $("#searchInput").value.trim();
     state.skill = state.tool = "";
     state.role = "";
@@ -1239,7 +1207,7 @@
     state.page = 1;
     render();
     writeState();
-    scrollLibrary();
+    revealLibrary();
   });
   $("#sortSelect").addEventListener("change", (e) => {
     state.sort = e.target.value;
@@ -1255,13 +1223,7 @@
     render();
     writeState();
   };
-  $("#savedNav").onclick = () => {
-    reset();
-    state.savedOnly = true;
-    render();
-    writeState();
-    scrollLibrary();
-  };
+  $("#savedNav").onclick = () => navigate("#library?saved=1");
   $("#gridView").onclick = () => {
     state.view = "grid";
     persist("qw-catalog-view", "grid");
@@ -1302,26 +1264,28 @@
   document.addEventListener("keydown", (e) => {
     if (
       e.key === "/" &&
-      !dialog.open &&
+      !$("dialog[open]") &&
       !e.ctrlKey &&
       !e.metaKey &&
       !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) &&
       !document.activeElement.isContentEditable
     ) {
       e.preventDefault();
-      window.scrollTo({ top: 0, behavior: "smooth" });
       $("#searchInput").focus({ preventScroll: true });
+      $("#searchInput").scrollIntoView({
+        block: "nearest",
+        behavior: "instant",
+      });
     }
-    if (e.key === "Escape" && !$("#mobileNav").hidden) {
+    if (e.key === "Escape" && !$("dialog[open]") && !$("#mobileNav").hidden) {
       $("#menuToggle").click();
       $("#menuToggle").focus();
     }
   });
-  $("#dialogClose").onclick = closeDialog;
-  $("#backTop").onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
+  $("#backTop").onclick = () =>
+    window.scrollTo({ top: 0, behavior: "instant" });
   $("#helpButton").onclick = showHelp;
   $("#updateNotice").onclick = () => {
-    closeRoute = lastRoute;
     showDialog(
       '<div class="info-content"><div class="detail-category">WHAT’S NEW</div><h2 id="detailTitle">我的质量工程资料库</h2><p>新增 22 份 Excel 模板，每份均附填写示例、空白表单和使用说明。</p><ul><li>在“模板下载”中按岗位、能力或工具查找表单，在线预览可切换工作表。下载后可使用公式和图表。</li><li>岗位成长提供六项能力练习和工具选用说明，进度随账号保存。</li><li>支持最新发布与下载量排序。</li><li>资料详情包含版本、附件信息与预览。</li><li>独立管理端负责上传、发布和用户管理。</li></ul></div>',
     );
@@ -1331,9 +1295,9 @@
     $("#backTop").hidden = scrollY < 650;
   }
   window.addEventListener("scroll", onScroll, { passive: true });
-  window.addEventListener("hashchange", () => route());
+  window.addEventListener("popstate", () => route(false, true));
   function renderAll() {
-    renderShortcuts();
+    initFilters();
     const pathLinks = document.querySelectorAll(".learning-panel a");
     pathLinks.forEach(
       (link) =>
@@ -1361,6 +1325,7 @@
           " 次下载</small></span></a>",
       )
       .join("");
+    $("#loadingCatalog").hidden = true;
     $("#libraryGate").hidden = true;
     $("#library").hidden = false;
     render();
@@ -1388,6 +1353,7 @@
       renderAll();
     } catch (e) {
       if (generation !== current) return;
+      $("#loadingCatalog").hidden = true;
       $("#libraryGate").hidden = false;
       $("#libraryGate p").textContent = e.message;
     }
@@ -1397,20 +1363,20 @@
     clearTimeout(searchTimer);
     discovery = null;
     completed.clear();
-    $("#growth").hidden = true;
-    $("#discovery").hidden = true;
-    $("#matrix").hidden = true;
+    if (dialog.open) dialog.close();
+    if (study.open) study.close();
+    extraFilters.open = false;
     for (const id of [
       "matrix",
-      "roleGuide",
+      "growth",
+      "roleFilters",
+      "roleSelect",
+      "taskSelect",
       "skillSelect",
       "toolSelect",
+      "topicSelect",
+      "kindSelect",
       "toolUse",
-      "growth",
-      "growthLink",
-      "quickFind",
-      "roleFilters",
-      "taskFilters",
     ])
       $("#" + id).replaceChildren();
     items = [];
@@ -1423,17 +1389,16 @@
     $("#popularList").replaceChildren();
     $("#dialogContent").replaceChildren();
     $(".save-dot").hidden = true;
-    if (dialog.open) dialog.close();
-    document.documentElement.style.overflow = "";
   };
   document.addEventListener("accountchange", (e) => {
+    if (!e.detail) $("#loadingCatalog").hidden = true;
     if (
       !e.detail &&
       /^#(resource=|library|growth|matrix|methods|templates|category=)/.test(
         location.hash,
       )
     )
-      scrollLibrary();
+      revealLibrary();
   });
   hydrate();
   syncTheme();
